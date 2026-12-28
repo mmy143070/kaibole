@@ -63,6 +63,7 @@ def rate_limited(ip, path):
 # 图形验证码：内存存储，一次性，5 分钟过期。发验证码/登录失败多次时要求。
 _captchas = {}
 _login_fails = {}  # email -> [timestamps]
+_code_reqs = {}  # (ip,email) -> [timestamps]，前 3 次免图形验证码
 
 
 def make_captcha():
@@ -949,9 +950,14 @@ f.onsubmit=async e=>{e.preventDefault();
             return self.send_json(400, {"message": "请求不对，请刷新页面重试"})
         if not EMAIL_RE.match(email):
             return self.send_json(400, {"message": "邮箱格式不正确，请检查 @ 与域名"})
-        if not check_captcha(data.get("captcha_id"), data.get("captcha")):
-            return self.send_json(400, {"message": "图形验证码不正确，请重新输入",
+        now = time.time()
+        key = self.client_ip()
+        reqs = [t for t in _code_reqs.get(key, []) if now - t < 3600]
+        if len(reqs) >= 3 and not check_captcha(data.get("captcha_id"), data.get("captcha")):
+            return self.send_json(400, {"message": "操作频繁，请输入图形验证码",
                                         "need_captcha": True})
+        reqs.append(now)
+        _code_reqs[key] = reqs
         with db() as conn:
             if purpose == "notify":
                 user = self.require_user(conn)
