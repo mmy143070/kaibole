@@ -405,12 +405,15 @@ def hero_status():
     now = _time.time()
     if _hero_cache["data"] and now - _hero_cache["at"] < 60:
         return _hero_cache["data"]
-    out = []
-    for name, platform, room_id in HERO_STREAMERS:
+    from concurrent.futures import ThreadPoolExecutor
+    def one(item):
+        name, platform, room_id = item
         info = room_lookup.lookup_room(platform, room_id)
-        out.append({"name": name, "platform": platform,
-                    "is_live": bool(info and info.get("is_live")),
-                    "title": (info or {}).get("title") or ""})
+        return {"name": name, "platform": platform,
+                "is_live": bool(info and info.get("is_live")),
+                "title": (info or {}).get("title") or ""}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        out = list(ex.map(one, HERO_STREAMERS))
     _hero_cache.update(at=now, data=out)
     return out
 
