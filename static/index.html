@@ -112,7 +112,8 @@ input:focus,select:focus{border-color:var(--ink); outline:none; box-shadow:0 0 0
 }
 .sw-name{font-weight:700; color:#fff; font-size:15px}
 .sw-meta{font-size:13px; color:#9FB2CF}
-.sw-state{margin-left:auto; font-size:13px; font-weight:700; color:#9FB2CF; text-align:right; flex:none}
+.sw-state{margin-left:auto; font-size:13px; font-weight:700; color:#9FB2CF; text-align:right; max-width:45%}
+.sw-state .t{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .sw-state.on{color:#FF7A90}
 .sw-state .t{display:block; font-weight:500; color:#9FB2CF; font-size:12px}
 
@@ -385,81 +386,16 @@ label.flabel{display:block; font-size:13px; font-weight:700; color:var(--slate);
         </div>
       </div>
 
-      <div class="signal-wall" aria-label="开播状态演示面板">
+      <div class="signal-wall" aria-label="主播实时开播状态">
         <div class="sw-head">
           <span class="onair">ON AIR</span>
           <span class="sw-sub">监控主播 · 实时状态</span>
         </div>
-        <div class="mail-bar">
+        <div class="mail-bar" id="hero-mail-bar">
           <span class="mdot" aria-hidden="true"></span>
-          <div><b>团建小分队 开播了</b><br><span>提醒邮件已发送至您的邮箱</span></div>
+          <div><b id="hero-mail-title">正在获取实时状态…</b><br><span id="hero-mail-sub">主播开播时，提醒会第一时间发送给您</span></div>
         </div>
-        <div class="sw-row">
-          <span class="live-dot on" aria-hidden="true"></span>
-          <div>
-            <div class="sw-name">团建小分队</div>
-            <div class="sw-meta"><span class="pbadge"><i style="background:#FB7299"></i>哔哩哔哩</span></div>
-          </div>
-          <div class="sw-state on">直播中<span class="t num">19:03 开播</span></div>
-        </div>
-        <div class="sw-row">
-          <span class="live-dot on" aria-hidden="true"></span>
-          <div>
-            <div class="sw-name">峡谷解说席</div>
-            <div class="sw-meta"><span class="pbadge"><i style="background:#F5C518"></i>虎牙</span></div>
-          </div>
-          <div class="sw-state on">直播中<span class="t num">18:47 开播</span></div>
-        </div>
-        <div class="sw-row">
-          <span class="live-dot" aria-hidden="true"></span>
-          <div>
-            <div class="sw-name">老白的深夜食堂</div>
-            <div class="sw-meta"><span class="pbadge"><i style="background:#FF6A00"></i>斗鱼</span></div>
-          </div>
-          <div class="sw-state">未开播<span class="t">通常 23 点左右</span></div>
-        </div>
-        <div class="sw-row">
-          <span class="live-dot" aria-hidden="true"></span>
-          <div>
-            <div class="sw-name">pixelpainter</div>
-            <div class="sw-meta"><span class="pbadge"><i style="background:#9146FF"></i>Twitch</span></div>
-          </div>
-          <div class="sw-state">未开播<span class="t">上次直播在昨天</span></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 支持平台 -->
-  <section class="block band" id="platforms">
-    <div class="wrap">
-      <h2>多平台统一监控</h2>
-      <p class="sub">无需在各平台分别开启通知。添加直播间链接后，系统将自动识别所属平台。各平台开播提醒的最慢通知时间如下。</p>
-      <div class="chips" id="platform-chips"></div>
-    </div>
-  </section>
-
-  <!-- 三步流程 -->
-  <section class="block" id="how">
-    <div class="wrap">
-      <h2>使用流程</h2>
-      <p class="sub">无需部署与配置，注册后即可使用。</p>
-      <div class="steps">
-        <div class="step">
-          <div class="no num">1</div>
-          <h3>添加直播间</h3>
-          <p>通过主播名称搜索，或输入房间号、粘贴直播间链接进行添加，系统自动识别平台。</p>
-        </div>
-        <div class="step">
-          <div class="no num">2</div>
-          <h3>云端持续监测</h3>
-          <p>系统每分钟检查一次开播状态，关闭网页或锁定手机均不影响监测。</p>
-        </div>
-        <div class="step">
-          <div class="no num">3</div>
-          <h3>开播即时提醒</h3>
-          <p>主播开播后，提醒将通过邮件、微信（Server酱）或 iOS 推送（Bark）发送给您，包含直播标题与房间信息。</p>
-        </div>
+        <div id="hero-rows"></div>
       </div>
     </div>
   </section>
@@ -1037,6 +973,29 @@ function escapeHtml(s){
 setInterval(()=>{
   if(!$("view-console").hidden && !document.hidden) loadStreamers();
 }, 30000);
+/* ---------- 首页信号墙：真实状态 ---------- */
+async function loadHeroStatus(){
+  try{
+    const data = await api("GET","/api/hero-status");
+    const rows = data.streamers || [];
+    $("hero-rows").innerHTML = rows.map(s=>{
+      const p = PLATFORMS[s.platform] || {name:s.platform, color:"#5B6B82"};
+      return `<div class="sw-row">
+        <span class="live-dot ${s.is_live?"on":""}" aria-hidden="true"></span>
+        <div>
+          <div class="sw-name">${escapeHtml(s.name)}</div>
+          <div class="sw-meta"><span class="pbadge"><i style="background:${p.color}"></i>${p.name}</span></div>
+        </div>
+        <div class="sw-state ${s.is_live?"on":""}">${s.is_live?"直播中":"未开播"}<span class="t">${s.is_live?escapeHtml(s.title||""):""}</span></div>
+      </div>`;
+    }).join("");
+    const live = rows.find(s=>s.is_live);
+    $("hero-mail-title").textContent = live ? `${live.name} 开播了` : "暂无主播开播";
+    $("hero-mail-sub").textContent = live ? "提醒已发送至订阅用户的邮箱与推送渠道" : "主播开播时，提醒会第一时间发送给您";
+  }catch(e){ /* 首页演示失败不打扰 */ }
+}
+loadHeroStatus();
+setInterval(()=>{ if(!document.hidden) loadHeroStatus(); }, 60000);
 /* ---------- 监控列表 ---------- */
 async function loadStreamers(){
   try{

@@ -391,6 +391,30 @@ def notify_live(conn, user, streamer_row):
     return result
 
 
+HERO_STREAMERS = [
+    ("飞天狙想要努力变胖", "bilibili", "23197314"),
+    ("玩机器丶Machine", "douyu", "6979222"),
+    ("xQc", "twitch", "xqc"),
+    ("炫神_", "bilibili", "14709735"),
+]
+_hero_cache = {"at": 0, "data": None}
+
+
+def hero_status():
+    import time as _time
+    now = _time.time()
+    if _hero_cache["data"] and now - _hero_cache["at"] < 60:
+        return _hero_cache["data"]
+    out = []
+    for name, platform, room_id in HERO_STREAMERS:
+        info = room_lookup.lookup_room(platform, room_id)
+        out.append({"name": name, "platform": platform,
+                    "is_live": bool(info and info.get("is_live")),
+                    "title": (info or {}).get("title") or ""})
+    _hero_cache.update(at=now, data=out)
+    return out
+
+
 def streamer_json(row):
     return {
         "id": row["id"],
@@ -548,6 +572,8 @@ f.onsubmit=async e=>{e.preventDefault();
             return
         if path.startswith("/setup/"):
             return self.handle_setup(path[len("/setup/"):])
+        if path == "/api/hero-status":
+            return self.send_json(200, {"streamers": hero_status()})
         if path == "/api/me":
             with db() as conn:
                 user = self.require_user(conn)
