@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开播了 Kaibole - 多平台主播开播邮件提醒</title>
+<meta name="description" content="开播了 Kaibole 是多平台主播开播邮件提醒工具：支持哔哩哔哩、虎牙、斗鱼等平台，添加主播后云端持续监测，开播时第一时间发送邮件提醒。无需安装应用，无需绑定平台账号。">
+<meta name="keywords" content="开播了,开播提醒,主播开播提醒,直播提醒,开播邮件提醒,B站开播提醒,虎牙开播提醒,斗鱼开播提醒">
+<link rel="canonical" href="https://example.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="开播了 Kaibole - 多平台主播开播邮件提醒">
+<meta property="og:description" content="添加主播后云端持续监测，开播时第一时间发送邮件提醒。">
+<meta property="og:url" content="https://example.com/">
+<style>
+:root{
+  --ink:#14213D; --live:#FF2E4D; --amber:#FFB703; --mist:#EEF2F7;
+  --paper:#FFFFFF; --slate:#5B6B82; --line:#D9E1EC;
+  --radius-panel:16px; --radius-input:10px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--mist); color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit}
+button{font:inherit; cursor:pointer}
+:focus-visible{outline:3px solid var(--amber); outline-offset:2px; border-radius:4px}
+.wrap{max-width:1120px; margin:0 auto; padding:0 20px}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky; top:0; z-index:40; background:rgba(255,255,255,.92);
+  backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+}
+.topbar-in{display:flex; align-items:center; gap:28px; height:64px}
+.logo{display:flex; align-items:baseline; gap:8px; text-decoration:none; font-weight:800; font-size:20px; letter-spacing:-.02em; white-space:nowrap; flex:none}
+.logo .dot{width:11px; height:11px; border-radius:50%; background:var(--live); align-self:center; flex:none}
+.logo small{font-size:12px; font-weight:600; color:var(--slate); letter-spacing:.14em}
+.nav{display:flex; gap:22px; margin-left:auto}
+.nav a{text-decoration:none; color:var(--slate); font-size:15px}
+.nav a:hover{color:var(--ink)}
+.top-actions{display:flex; align-items:center; gap:10px; margin-left:auto}
+.btn{
+  border:1px solid transparent; border-radius:var(--radius-input);
+  padding:9px 18px; font-weight:700; font-size:15px; line-height:1.3;
+  background:var(--paper); color:var(--ink); transition:background .15s,border-color .15s;
+  white-space:nowrap;
+}
+.btn-ghost{border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--slate)}
+.btn-live{background:var(--live); color:#fff}
+.btn-live:hover{background:#E01E3E}
+.btn-ink{background:var(--ink); color:#fff}
+.btn-ink:hover{background:#1E3160}
+.btn[disabled]{opacity:.55; cursor:wait}
+.user-chip{font-size:14px; color:var(--slate)}
+.user-chip b{color:var(--ink)}
+.plan-tag{
+  display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700;
+  background:#FFF3D6; color:#8A6100; margin-left:6px; vertical-align:1px;
+}
+
+/* ---------- Hero ---------- */
+.hero{padding:64px 0 72px}
+.hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:48px; align-items:center}
+.hero h1{font-size:46px; line-height:1.18; letter-spacing:-.02em; font-weight:800; margin:0 0 18px}
+.hero .lede{font-size:18px; color:var(--slate); margin:0 0 30px; max-width:30em}
+.quickstart{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-panel); padding:18px}
+.quickstart label{display:block; font-size:13px; font-weight:700; color:var(--slate); margin:0 0 6px}
+.quickstart .field{margin-bottom:12px}
+input[type=email],input[type=password],input[type=text],input[type=url],input[type=search],select{
+  width:100%; padding:11px 13px; font:inherit; font-size:15px; color:var(--ink);
+  background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-input);
+}
+input::placeholder{color:#9AA9BE}
+input:focus,select:focus{border-color:var(--ink); outline:none; box-shadow:0 0 0 3px rgba(255,183,3,.45)}
+.quickstart .btn-live{width:100%; padding:13px; font-size:16px}
+.hero-note{font-size:13px; color:var(--slate); margin:12px 2px 0}
+.detect-hint{font-size:13px; min-height:20px; margin-top:6px; color:var(--slate)}
+.detect-hint b{color:var(--ink)}
+
+/* 信号墙：全站唯一记忆点 */
+.signal-wall{
+  background:var(--ink); color:#EAF0FA; border-radius:var(--radius-panel);
+  padding:20px 20px 12px; box-shadow:0 24px 48px -20px rgba(20,33,61,.45);
+}
+.sw-head{display:flex; align-items:center; gap:10px; padding-bottom:14px; border-bottom:1px solid rgba(234,240,250,.16)}
+.sw-head .onair{
+  font-weight:800; letter-spacing:.22em; font-size:13px; color:#fff;
+  border:1.5px solid var(--live); border-radius:6px; padding:2px 9px 2px 11px;
+}
+.sw-head .sw-sub{font-size:13px; color:#9FB2CF; margin-left:auto}
+.mail-bar{
+  display:flex; gap:10px; align-items:flex-start; margin:14px 0 6px;
+  background:rgba(255,255,255,.07); border:1px solid rgba(234,240,250,.18);
+  border-radius:12px; padding:11px 13px; font-size:14px;
+}
+.mail-bar .mdot{width:9px; height:9px; border-radius:50%; background:var(--live); flex:none; margin-top:7px}
+.mail-bar b{color:#fff}
+.mail-bar span{color:#9FB2CF}
+.sw-row{display:flex; align-items:center; gap:12px; padding:13px 2px; border-bottom:1px solid rgba(234,240,250,.1)}
+.sw-row:last-child{border-bottom:none}
+.live-dot{width:10px; height:10px; border-radius:50%; background:#54678A; flex:none}
+.live-dot.on{background:var(--live); animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(255,46,77,.55)}
+  70%{box-shadow:0 0 0 9px rgba(255,46,77,0)}
+  100%{box-shadow:0 0 0 0 rgba(255,46,77,0)}
+}
+.sw-name{font-weight:700; color:#fff; font-size:15px}
+.sw-meta{font-size:13px; color:#9FB2CF}
+.sw-state{margin-left:auto; font-size:13px; font-weight:700; color:#9FB2CF; text-align:right; flex:none}
+.sw-state.on{color:#FF7A90}
+.sw-state .t{display:block; font-weight:500; color:#9FB2CF; font-size:12px}
+
+/* 平台徽标 */
+.pbadge{
+  display:inline-flex; align-items:center; gap:6px; flex:none;
+  font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px;
+  background:var(--mist); color:var(--ink); border:1px solid var(--line);
+}
+.pbadge i{width:8px; height:8px; border-radius:50%; flex:none}
+.signal-wall .pbadge{background:rgba(255,255,255,.08); border-color:rgba(234,240,250,.2); color:#EAF0FA}
+
+/* ---------- 通用区块 ---------- */
+section.block{padding:56px 0}
+section.block h2{font-size:30px; font-weight:800; letter-spacing:-.02em; margin:0 0 10px}
+section.block .sub{color:var(--slate); margin:0 0 30px; max-width:36em}
+.band{background:var(--paper); border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+
+/* 平台芯片行 */
+.chips{display:flex; flex-wrap:wrap; gap:10px}
+.chip{
+  display:inline-flex; align-items:center; gap:8px; padding:9px 16px;
+  background:var(--paper); border:1px solid var(--line); border-radius:999px;
+  font-weight:700; font-size:15px;
+}
+.chip i{width:9px; height:9px; border-radius:50%}
+.chip small{color:var(--slate); font-weight:500; font-size:12.5px}
+
+/* 三步流程（真序列才编号） */
+.steps{display:grid; grid-template-columns:repeat(3,1fr); gap:0; position:relative}
+.step{padding:0 28px 0 0; position:relative}
+.step .no{
+  width:36px; height:36px; border-radius:50%; background:var(--ink); color:#fff;
+  display:flex; align-items:center; justify-content:center; font-weight:800; margin-bottom:14px;
+}
+.step:not(:last-child)::after{
+  content:""; position:absolute; top:18px; left:48px; right:16px;
+  border-top:2px dashed var(--line);
+}
+.step h3{margin:0 0 6px; font-size:18px}
+.step p{margin:0; color:var(--slate); font-size:15px}
+
+/* 价格对比表 */
+.price-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start}
+.price-col{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-panel); padding:26px}
+.price-col.pro{border:2px solid var(--ink)}
+.price-col h3{margin:0 0 4px; font-size:19px}
+.price-col .amount{font-size:34px; font-weight:800; letter-spacing:-.02em}
+.price-col .amount small{font-size:14px; color:var(--slate); font-weight:500}
+.price-col ul{list-style:none; margin:18px 0; padding:0}
+.price-col li{padding:7px 0 7px 26px; position:relative; font-size:15px; border-bottom:1px solid var(--mist)}
+.price-col li:last-child{border-bottom:none}
+.price-col li::before{content:"✓"; position:absolute; left:2px; font-weight:800; color:var(--ink)}
+.price-col li.no{color:var(--slate)}
+.price-col li.no::before{content:"—"; color:var(--slate)}
+
+/* FAQ */
+details.faq{background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin-bottom:10px}
+details.faq summary{font-weight:700; cursor:pointer; font-size:16px}
+details.faq p{margin:10px 0 2px; color:var(--slate); font-size:15px}
+
+/* 页脚 */
+footer{background:var(--ink); color:#9FB2CF; padding:40px 0; margin-top:0}
+footer .logo{color:#fff}
+footer .logo small{color:#9FB2CF}
+footer p{font-size:14px; margin:12px 0 0; max-width:36em}
+footer .foot-links{display:flex; gap:20px; margin-top:18px; font-size:14px}
+footer .foot-links a{color:#EAF0FA; text-decoration:none}
+footer .foot-links a:hover{text-decoration:underline}
+
+/* ---------- 控制台 ---------- */
+.console{padding:40px 0 72px}
+.console h1{font-size:28px; font-weight:800; letter-spacing:-.02em; margin:0 0 6px}
+.console .sub{color:var(--slate); margin:0 0 26px}
+.panel{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-panel); padding:22px; margin-bottom:20px}
+.panel h2{font-size:18px; margin:0 0 14px}
+.add-grid{display:grid; grid-template-columns:1fr; gap:12px}
+.add-grid .full{grid-column:1 / -1}
+.add-row{display:flex; gap:12px; align-items:stretch}
+.add-row input{flex:1}
+label.flabel{display:block; font-size:13px; font-weight:700; color:var(--slate); margin:0 0 6px}
+.streamer-row{
+  display:flex; align-items:center; gap:14px; padding:15px 2px;
+  border-bottom:1px solid var(--mist); flex-wrap:wrap;
+}
+.streamer-row:last-child{border-bottom:none}
+.s-main{min-width:180px; flex:1}
+.s-name{font-weight:700; display:flex; align-items:center; gap:8px}
+.s-url{font-size:13px; color:var(--slate); word-break:break-all}
+.s-url a{color:var(--slate)}
+.s-status{font-size:13px; font-weight:700; color:var(--slate); display:flex; align-items:center; gap:7px}
+.s-status.on{color:var(--live)}
+.s-actions{display:flex; align-items:center; gap:8px; margin-left:auto; flex-wrap:wrap}
+.btn-small{padding:7px 13px; font-size:13px; border-radius:8px}
+.btn-danger{color:#C2183A; border-color:#F3C2CC}
+.btn-danger:hover{border-color:#C2183A}
+.switch{position:relative; display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--slate); cursor:pointer}
+.switch input{position:absolute; opacity:0; width:100%; height:100%; cursor:pointer; margin:0}
+.switch .track{
+  width:40px; height:23px; border-radius:999px; background:#CBD6E4; flex:none;
+  transition:background .15s; position:relative;
+}
+.switch .track::after{
+  content:""; position:absolute; top:3px; left:3px; width:17px; height:17px;
+  border-radius:50%; background:#fff; transition:left .15s;
+}
+.switch input:checked + .track{background:var(--ink)}
+.switch input:checked + .track::after{left:20px}
+.switch input:focus-visible + .track{outline:3px solid var(--amber); outline-offset:2px}
+.add-tabs{display:inline-flex; background:var(--mist); border:1px solid var(--line); border-radius:10px; padding:3px; margin-bottom:16px}
+.add-tabs button{border:none; background:transparent; padding:7px 16px; border-radius:7px; font:inherit; font-size:14px; font-weight:700; color:var(--slate); cursor:pointer}
+.add-tabs button[aria-selected="true"]{background:var(--paper); color:var(--ink); box-shadow:0 1px 4px rgba(20,33,61,.12)}
+.search-row{display:flex; gap:10px}
+.search-row input{flex:1; min-width:0}
+.search-row select{width:auto; flex:none}
+.room-row{display:flex; gap:10px}
+.room-row select{width:auto; flex:none}
+.room-row input{flex:1; min-width:0}
+/* 自定义平台下拉 */
+.dd{position:relative; flex:none}
+.dd-btn{display:flex; align-items:center; gap:8px; height:100%; padding:11px 13px;
+  font:inherit; font-size:15px; color:var(--ink); background:var(--paper);
+  border:1px solid var(--line); border-radius:var(--radius-input); cursor:pointer; white-space:nowrap}
+.dd-btn:hover{border-color:#C4D0DF}
+.dd-btn:focus-visible{border-color:var(--ink); outline:none; box-shadow:0 0 0 3px rgba(255,183,3,.45)}
+.dd-btn .dot{width:9px; height:9px; border-radius:50%; flex:none}
+.dd-btn .chev{width:14px; height:14px; flex:none; color:var(--slate); transition:transform .15s}
+.dd.open .dd-btn .chev{transform:rotate(180deg)}
+.dd-menu{position:absolute; top:calc(100% + 6px); left:0; z-index:30; min-width:168px;
+  background:var(--paper); border:1px solid var(--line); border-radius:14px;
+  box-shadow:0 16px 40px rgba(20,33,61,.16); padding:6px}
+.dd-item{display:flex; align-items:center; gap:9px; width:100%; padding:9px 11px;
+  font:inherit; font-size:15px; color:var(--ink); background:none; border:0;
+  border-radius:9px; cursor:pointer; text-align:left; white-space:nowrap}
+.dd-item:hover{background:var(--mist)}
+.dd-item .dot{width:9px; height:9px; border-radius:50%; flex:none}
+.dd-item .check{margin-left:auto; color:var(--live); font-weight:800; visibility:hidden}
+.dd-item[aria-selected="true"]{font-weight:700}
+.dd-item[aria-selected="true"] .check{visibility:visible}
+.preview-note{margin-top:12px; font-size:14px; color:var(--slate)}
+.search-hint{font-size:13px; color:var(--slate); margin-top:8px}
+.candidate{display:flex; align-items:center; gap:13px; padding:13px 2px; border-bottom:1px solid var(--mist); flex-wrap:wrap}
+.candidate:last-child{border-bottom:none}
+.candidate img.avatar{width:44px; height:44px; border-radius:50%; object-fit:cover; flex:none; background:var(--mist)}
+.candidate .avatar-fallback{width:44px; height:44px; border-radius:50%; flex:none; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800}
+.c-main{min-width:160px; flex:1}
+.c-name{font-weight:700; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.c-meta{font-size:13px; color:var(--slate)}
+.empty{text-align:center; padding:36px 16px; color:var(--slate)}
+.empty b{color:var(--ink); display:block; font-size:17px; margin-bottom:6px}
+.quota{font-size:14px; color:var(--slate)}
+.quota b{color:var(--ink)}
+
+/* ---------- 登录弹窗 ---------- */
+.modal-back{
+  position:fixed; inset:0; background:rgba(20,33,61,.55); z-index:60;
+  display:none; align-items:center; justify-content:center; padding:18px;
+}
+.modal-back.open{display:flex}
+.modal{background:var(--paper); border-radius:var(--radius-panel); width:100%; max-width:400px; padding:28px}
+.modal h2{margin:0 0 4px; font-size:22px; font-weight:800; letter-spacing:-.02em}
+.modal .sub{color:var(--slate); font-size:14px; margin:0 0 20px}
+.modal .field{margin-bottom:13px}
+.modal .btn-live{width:100%; padding:12px; font-size:16px; margin-top:4px}
+.modal .switch-mode{text-align:center; font-size:14px; color:var(--slate); margin:16px 0 0}
+.modal .switch-mode button{background:none; border:none; color:var(--ink); font-weight:700; padding:0}
+.btn-block{width:100%; padding:12px; font-size:16px}
+.link-btn{background:none; border:none; color:var(--live); font:inherit; font-weight:700; padding:0; cursor:pointer}
+.link-btn:hover{text-decoration:underline}
+.code-row{display:flex; gap:10px}
+.pw-wrap{position:relative}
+.pw-wrap input{width:100%; padding-right:52px}
+.pw-toggle{position:absolute; right:6px; top:50%; transform:translateY(-50%);
+  border:0; background:transparent; color:var(--muted); font-size:13px;
+  padding:6px 8px; cursor:pointer; border-radius:8px}
+.pw-toggle:hover{color:var(--ink)}
+.code-row input{flex:1; min-width:0; letter-spacing:.35em; font-weight:700}
+.code-row .btn{flex:none; white-space:nowrap}
+.code-row .btn:disabled{opacity:.55; cursor:default}
+.modal-close{float:right; background:none; border:none; font-size:22px; line-height:1; color:var(--slate); padding:2px 6px}
+.form-error{
+  display:none; background:#FDECEF; color:#A3122F; border:1px solid #F6C3CE;
+  border-radius:10px; padding:10px 13px; font-size:14px; margin-bottom:14px;
+}
+.form-error.show{display:block}
+
+/* toast */
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px); z-index:80;
+  background:var(--ink); color:#fff; padding:13px 20px; border-radius:12px;
+  font-size:15px; max-width:min(92vw,560px); opacity:0; pointer-events:none;
+  transition:opacity .2s, transform .2s; box-shadow:0 16px 36px -12px rgba(20,33,61,.5);
+}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+.toast.err{background:#A3122F}
+
+[hidden]{display:none !important}
+
+/* 入场：只有 Hero 一次 */
+@keyframes rise{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
+.hero-grid > *{animation:rise .55s ease-out both}
+.hero-grid > *:nth-child(2){animation-delay:.12s}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  .hero-grid > *{animation:none}
+  .live-dot.on{animation:none}
+  .toast{transition:none}
+}
+
+@media (max-width:860px){
+  .hero{padding:40px 0 52px}
+  .hero-grid{grid-template-columns:1fr; gap:32px}
+  .hero h1{font-size:34px}
+  .steps{grid-template-columns:1fr; gap:26px}
+  .step:not(:last-child)::after{display:none}
+  .price-grid{grid-template-columns:1fr}
+  .add-grid{grid-template-columns:1fr}
+  .nav{display:none}
+  .topbar-in{gap:12px}
+  .logo{font-size:18px}
+  .logo small{display:none}
+  .top-actions{gap:8px}
+  .top-actions .btn{padding:8px 14px; font-size:14px}
+  section.block{padding:42px 0}
+  .user-chip .email-text{display:none}
+}
+.push-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:14px 0; border-top:1px solid var(--line)}
+.push-row:first-of-type{border-top:none}
+.push-info{flex:1 1 220px; display:flex; flex-direction:column; gap:2px}
+.push-info span{font-size:13px; font-weight:700; color:var(--slate)}
+.push-info span.ok{color:#0A7D42}
+.push-row .switch input:disabled + .track{opacity:.35}
+.push-row .switch:has(input:disabled){color:var(--slate); cursor:not-allowed}
+.push-info small{color:var(--slate); font-size:12.5px}
+.ext-link{color:#2563EB; text-decoration:none !important; border-bottom:none; display:inline-flex; align-items:flex-start; gap:2px}
+.ext-link:hover{color:#1D4ED8; text-decoration:none !important}
+.ext-link svg{width:13px; height:13px; margin-top:2px}
+.push-row input{flex:1 1 200px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="logo" href="#" id="logo-home"><span class="dot" aria-hidden="true"></span>开播了<small>KAIBOLE</small></a>
+    <nav class="nav" id="landing-nav" aria-label="页面导航">
+      <a href="#platforms">支持平台</a>
+      <a href="#how">怎么用</a>
+      <a href="#pricing">价格</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="top-actions" id="top-actions">
+      <button class="btn btn-ghost" id="btn-open-login" type="button">登录</button>
+      <button class="btn btn-live" id="btn-open-register" type="button">免费开始</button>
+    </div>
+  </div>
+</header>
+
+<main id="view-landing">
+  <!-- Hero -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>主播开播，<br>邮件即时提醒</h1>
+        <p class="lede">您关注的主播分布在多个平台，开播时间并不固定。添加直播间后，系统将持续监测开播状态，主播开播时第一时间发送邮件提醒。无需安装应用，无需自行部署。</p>
+        <div class="quickstart">
+          <button class="btn btn-live" id="btn-hero-cta" type="button">进入我的监控</button>
+          <p class="hero-note" id="qs-note">免费版可监控 3 位主播。注册仅需邮箱与密码，无需绑定任何直播平台账号。</p>
+        </div>
+      </div>
+
+      <div class="signal-wall" aria-label="开播状态演示面板">
+        <div class="sw-head">
+          <span class="onair">ON AIR</span>
+          <span class="sw-sub">监控主播 · 实时状态</span>
+        </div>
+        <div class="mail-bar">
+          <span class="mdot" aria-hidden="true"></span>
+          <div><b>团建小分队 开播了</b><br><span>提醒邮件已发送至您的邮箱</span></div>
+        </div>
+        <div class="sw-row">
+          <span class="live-dot on" aria-hidden="true"></span>
+          <div>
+            <div class="sw-name">团建小分队</div>
+            <div class="sw-meta"><span class="pbadge"><i style="background:#FB7299"></i>哔哩哔哩</span></div>
+          </div>
+          <div class="sw-state on">直播中<span class="t num">19:03 开播</span></div>
+        </div>
+        <div class="sw-row">
+          <span class="live-dot on" aria-hidden="true"></span>
+          <div>
+            <div class="sw-name">峡谷解说席</div>
+            <div class="sw-meta"><span class="pbadge"><i style="background:#F5C518"></i>虎牙</span></div>
+          </div>
+          <div class="sw-state on">直播中<span class="t num">18:47 开播</span></div>
+        </div>
+        <div class="sw-row">
+          <span class="live-dot" aria-hidden="true"></span>
+          <div>
+            <div class="sw-name">老白的深夜食堂</div>
+            <div class="sw-meta"><span class="pbadge"><i style="background:#FF6A00"></i>斗鱼</span></div>
+          </div>
+          <div class="sw-state">未开播<span class="t">通常 23 点左右</span></div>
+        </div>
+        <div class="sw-row">
+          <span class="live-dot" aria-hidden="true"></span>
+          <div>
+            <div class="sw-name">pixelpainter</div>
+            <div class="sw-meta"><span class="pbadge"><i style="background:#9146FF"></i>Twitch</span></div>
+          </div>
+          <div class="sw-state">未开播<span class="t">上次直播在昨天</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 支持平台 -->
+  <section class="block band" id="platforms">
+    <div class="wrap">
+      <h2>多平台统一监控</h2>
+      <p class="sub">无需在各平台分别开启通知。添加直播间链接后，系统将自动识别所属平台。各平台开播提醒的最慢通知时间如下。</p>
+      <div class="chips" id="platform-chips"></div>
+    </div>
+  </section>
+
+  <!-- 三步流程 -->
+  <section class="block" id="how">
+    <div class="wrap">
+      <h2>使用流程</h2>
+      <p class="sub">无需部署与配置，注册后即可使用。</p>
+      <div class="steps">
+        <div class="step">
+          <div class="no num">1</div>
+          <h3>添加直播间</h3>
+          <p>通过主播名称搜索，或输入房间号、粘贴直播间链接进行添加，系统自动识别平台。</p>
+        </div>
+        <div class="step">
+          <div class="no num">2</div>
+          <h3>云端持续监测</h3>
+          <p>系统每分钟检查一次开播状态，关闭网页或锁定手机均不影响监测。</p>
+        </div>
+        <div class="step">
+          <div class="no num">3</div>
+          <h3>开播即时提醒</h3>
+          <p>主播开播后，提醒将通过邮件、微信（Server酱）或 iOS 推送（Bark）发送给您，包含直播标题与房间信息。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 价格 -->
+  <section class="block band" id="pricing">
+    <div class="wrap">
+      <h2>版本与价格</h2>
+      <p class="sub">免费版可监控 3 位主播；如需监控更多主播，可选择付费版。</p>
+      <div class="price-grid">
+        <div class="price-col">
+          <h3>免费版</h3>
+          <div class="amount num">¥0</div>
+          <ul>
+            <li>监控 <b class="num">3</b> 个主播</li>
+            <li>支持全部平台添加</li>
+            <li>开播提醒（邮件 / 微信 / iOS 推送）</li>
+                        <li class="no">不含下播提醒</li>
+          </ul>
+          <button class="btn btn-ink" type="button" data-open-register>免费开始</button>
+        </div>
+        <div class="price-col pro">
+          <h3>付费版</h3>
+          <div class="amount num">¥8<small> / 月（规划中）</small></div>
+          <ul>
+            <li>监控主播数量不限</li>
+            <li>支持全部平台添加</li>
+            <li>开播 + 下播 + 标题变更提醒</li>
+                        <li>优先检查，提醒更及时</li>
+          </ul>
+          <button class="btn btn-ghost" type="button" id="btn-pro-soon">付费版筹备中</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="block" id="faq">
+    <div class="wrap">
+      <h2>常见问题</h2>
+      <p class="sub">如需确认邮箱可正常接收提醒，可在控制台发送测试邮件。</p>
+      <details class="faq">
+        <summary>提醒会通过哪些渠道发送？</summary>
+        <p>默认通过邮件发送，各设备通用、不受后台限制。您也可以在控制台绑定 Server酱（微信推送）或 Bark（iOS 推送），开播时同步提醒，并可分别开关每个渠道。</p>
+      </details>
+      <details class="faq">
+        <summary>是否需要登录直播平台账号？</summary>
+        <p>不需要。开播了只查公开的开播状态，你添加直播间就行，不碰你的平台账号和密码。</p>
+      </details>
+      <details class="faq">
+        <summary>提醒是否及时，是否可能遗漏？</summary>
+        <p>系统每分钟检查一次状态，开播后通常在一分钟内发出邮件。若直播时长仅数分钟，仍存在错过提醒的可能。</p>
+      </details>
+      <details class="faq">
+        <summary>如何停止接收提醒？</summary>
+        <p>登录后可在「我的监控」中关闭对应主播的通知开关，或一键关闭全部提醒，关闭后将不再发送。</p>
+      </details>
+      <details class="faq">
+        <summary>免费版名额已满怎么办？</summary>
+        <p>删除一位主播后即可添加新的主播。付费版上线后将支持不限数量监控。</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<!-- 控制台 -->
+<main id="view-console" class="console" hidden>
+  <div class="wrap">
+    <h1>我的监控</h1>
+    <p class="sub">主播开播时，提醒邮件会发到 <b id="console-email"></b> <button class="link-btn" type="button" id="btn-change-notify">修改</button> · <button class="link-btn" type="button" id="btn-change-password">修改密码</button>。<span class="quota" id="console-quota"></span></p>
+
+    <div class="panel">
+      <h2>添加主播</h2>
+      <div class="add-tabs" role="tablist" aria-label="添加方式">
+        <button type="button" role="tab" id="tab-search" aria-selected="true">按名字搜</button>
+        <button type="button" role="tab" id="tab-link" aria-selected="false">按房间号</button>
+      </div>
+      <div id="add-by-search">
+        <form id="search-form" class="search-row">
+          <div class="dd" id="search-platform"></div>
+          <input type="search" id="search-q" placeholder="输入主播名称，例如：飞天狙" autocomplete="off" maxlength="40" aria-label="主播名">
+          <button class="btn btn-live" type="submit" id="btn-search">搜索</button>
+        </form>
+        <div class="search-hint">搜 B站 / 虎牙 / 斗鱼，点候选里的「添加」就行。Twitch 请用「按房间号」。</div>
+        <div id="search-results" aria-live="polite"></div>
+      </div>
+      <form id="add-form" hidden>
+        <div class="add-grid">
+          <div>
+            <label class="flabel" for="add-url">房间号或直播间链接</label>
+            <div class="room-row">
+              <div class="dd" id="add-platform"></div>
+              <input type="text" id="add-url" placeholder="房间号，如 23197314；或添加直播间" autocomplete="off">
+              <button class="btn btn-live" type="button" id="btn-room-search">搜索</button>
+            </div>
+            <div class="detect-hint" id="add-detect" aria-live="polite">使用房间号需先选择平台；粘贴链接将自动识别平台。</div>
+            <div id="room-preview" aria-live="polite"></div>
+          </div>
+        </div>
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap">
+          <button class="btn btn-live" type="submit" id="btn-add">开始监控</button>
+        </div>
+      </form>
+      <div style="margin-top:16px">
+        <button class="btn btn-ghost btn-small" type="button" id="btn-test-email">发送测试邮件</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-notify-off">一键关闭全部提醒</button>
+      </div>
+    </div>
+
+
+    <div class="panel">
+      <h2>推送渠道</h2>
+      <p class="sub" style="margin-bottom:16px">除邮件外，还可绑定微信 / iOS 推送，开播时同步提醒。推送走您自己的免费额度。</p>
+      <div class="push-row">
+        <div class="push-info"><b>邮件</b><span id="email-status">已启用</span>
+          <small>提醒发到您的接收邮箱。</small></div>
+        <label class="switch"><input type="checkbox" id="email-enabled" checked aria-label="邮件提醒开关"><span class="track"></span>启用</label>
+      </div>
+      <div class="push-row">
+        <div class="push-info"><b><a class="ext-link" href="https://sct.ftqq.com/" target="_blank" rel="noopener noreferrer">Server酱（微信）<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></b><span id="sc-status">未绑定</span>
+          <small>在Server酱官网登录获取SendKey，复制 SendKey 粘贴到这里。免费版一天 5 条额度。</small></div>
+        <input type="text" id="sc-key" placeholder="SendKey（SCT 或 scx- 开头）" autocomplete="off">
+        <button class="btn btn-live btn-small" type="button" id="btn-sc-bind">绑定</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-sc-test">测试</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-sc-unbind">解绑</button>
+        <label class="switch"><input type="checkbox" id="sc-enabled" checked aria-label="Server酱提醒开关"><span class="track"></span>启用</label>
+      </div>
+      <div class="push-row">
+        <div class="push-info"><b>Bark（iOS）</b><span id="bark-status">未绑定</span>
+          <small>App Store 安装 Bark，复制 App 里的推送地址粘贴到这里。</small></div>
+        <input type="text" id="bark-key" placeholder="https://api.day.app/xxxx" autocomplete="off">
+        <button class="btn btn-live btn-small" type="button" id="btn-bark-bind">绑定</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-bark-test">测试</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-bark-unbind">解绑</button>
+        <label class="switch"><input type="checkbox" id="bark-enabled" checked aria-label="Bark提醒开关"><span class="track"></span>启用</label>
+      </div>
+
+      <div class="push-row">
+        <div class="push-info"><b>Webhook</b><span id="webhook-status">未绑定</span>
+          <small>开播时向您的地址 POST JSON（event/title/body/platform/room_url）。仅支持公网地址。</small></div>
+        <input type="text" id="webhook-url" placeholder="https://your-server.example/hook" autocomplete="off">
+        <button class="btn btn-live btn-small" type="button" id="btn-webhook-bind">绑定</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-webhook-test">测试</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-webhook-unbind">解绑</button>
+        <label class="switch"><input type="checkbox" id="webhook-enabled" checked aria-label="Webhook提醒开关"><span class="track"></span>启用</label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>正在监控</h2>
+      <div id="streamer-list"></div>
+      <div class="empty" id="streamer-empty" hidden>
+        <b>暂无监控主播</b>
+        可通过主播名称搜索，或使用房间号添加。主播开播时，您将收到开播提醒。
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#"><span class="dot" aria-hidden="true"></span>开播了<small>KAIBOLE</small></a>
+    <p>多平台主播开播邮件提醒。只查公开开播状态，不登录你的直播平台账号，不抓取直播内容。</p>
+    <p>免责声明：本站与哔哩哔哩、虎牙、斗鱼、Twitch 等平台无任何关联，平台名称仅用于说明支持范围。开播状态来自公开信息，可能延迟或不准确，不保证提醒必达。如有问题或权利投诉，请联系：<a href="mailto:contact@example.com" style="color:#EAF0FA">contact@example.com</a>，我们会及时处理。</p>
+    <div class="foot-links">
+      <a href="#platforms">支持平台</a>
+      <a href="#pricing">价格</a>
+      <a href="#faq">常见问题</a>
+    </div>
+  </div>
+</footer>
+
+<!-- 登录 / 注册弹窗 -->
+<div class="modal-back" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <div class="modal">
+    <button class="modal-close" id="auth-close" type="button" aria-label="关闭">×</button>
+    <h2 id="auth-title">登录开播了</h2>
+    <p class="sub" id="auth-sub">登录后管理您的监控主播。</p>
+    <div class="form-error" id="auth-error" role="alert"></div>
+    <form id="auth-form">
+      <div class="field">
+        <label class="flabel" for="auth-email">邮箱</label>
+        <input type="email" id="auth-email" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label class="flabel" for="auth-password">密码</label>
+        <div class="pw-wrap"><input type="password" id="auth-password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw-toggle="auth-password" aria-label="显示密码">显示</button></div>
+      </div>
+      <div class="field" id="auth-code-field" hidden>
+        <label class="flabel" for="auth-code">邮箱验证码</label>
+        <div class="code-row">
+          <input type="text" id="auth-code" inputmode="numeric" autocomplete="one-time-code"
+                 maxlength="6" placeholder="6 位数字">
+          <button class="btn btn-ghost" type="button" id="btn-auth-code">获取验证码</button>
+        </div>
+      </div>
+      <button class="btn btn-live" type="submit" id="auth-submit">登录</button>
+    </form>
+    <p class="switch-mode" id="auth-switch"></p>
+  </div>
+</div>
+
+<!-- 接收邮箱弹窗：首次登录选择，之后可随时更改 -->
+<div class="modal-back" id="notify-modal" role="dialog" aria-modal="true" aria-labelledby="notify-title">
+  <div class="modal">
+    <button class="modal-close" id="notify-close" type="button" aria-label="关闭">×</button>
+    <h2 id="notify-title">设置接收邮箱</h2>
+    <p class="sub" id="notify-sub">主播开播时，提醒邮件将发送至该邮箱。请选择您常用的邮箱。</p>
+    <div class="form-error" id="notify-error" role="alert"></div>
+    <button class="btn btn-live" type="button" id="notify-use-register">使用注册邮箱</button>
+    <p class="switch-mode">使用其他邮箱</p>
+    <form id="notify-form">
+      <div class="field">
+        <label class="flabel" for="notify-email">接收邮箱</label>
+        <input type="email" id="notify-email" autocomplete="email" placeholder="例如 yourname@qq.com">
+      </div>
+      <div class="field">
+        <label class="flabel" for="notify-code">邮箱验证码</label>
+        <div class="code-row">
+          <input type="text" id="notify-code" inputmode="numeric" autocomplete="one-time-code"
+                 maxlength="6" placeholder="6 位数字">
+          <button class="btn btn-ghost" type="button" id="btn-notify-code">获取验证码</button>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-block" type="submit" id="notify-submit">用这个邮箱</button>
+    </form>
+  </div>
+</div>
+
+
+<!-- 修改/重置密码弹窗：邮箱验证码 -->
+<div class="modal-back" id="password-modal" role="dialog" aria-modal="true" aria-labelledby="password-title">
+  <div class="modal">
+    <button class="modal-close" id="password-close" type="button" aria-label="关闭">×</button>
+    <h2 id="password-title">修改密码</h2>
+    <p class="sub" id="password-sub">验证码将发送至您的注册邮箱。</p>
+    <div class="form-error" id="password-error" role="alert"></div>
+    <form id="password-form">
+      <div class="field" id="password-email-field">
+        <label class="flabel" for="password-email">注册邮箱</label>
+        <input type="email" id="password-email" autocomplete="email">
+      </div>
+      <div class="field">
+        <label class="flabel" for="password-code">邮箱验证码</label>
+        <div class="code-row">
+          <input type="text" id="password-code" inputmode="numeric" autocomplete="one-time-code"
+                 maxlength="6" placeholder="6 位数字">
+          <button class="btn btn-ghost" type="button" id="btn-password-code">获取验证码</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="password-new">新密码（至少 8 位）</label>
+        <div class="pw-wrap"><input type="password" id="password-new" autocomplete="new-password" required><button type="button" class="pw-toggle" data-pw-toggle="password-new" aria-label="显示密码">显示</button></div>
+      </div>
+      <button class="btn btn-live" type="submit" id="password-submit">确认修改</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const PLATFORMS = {
+  bilibili:{name:"哔哩哔哩", color:"#FB7299", delay:"约 1 分钟内通知"},
+  douyu:{name:"斗鱼", color:"#FF6A00", delay:"约 1 分钟内通知"},
+  huya:{name:"虎牙", color:"#F5C518", delay:"约 1 分钟内通知"},
+  twitch:{name:"Twitch", color:"#9146FF", delay:"约 1 分钟内通知"},
+};
+const HOST_MAP = [
+  ["live.bilibili.com","bilibili"],["bilibili.com","bilibili"],
+  ["douyu.com","douyu"],["huya.com","huya"],
+  ["twitch.tv","twitch"],
+];
+function detectPlatform(url){
+  try{
+    const host = new URL(url).hostname.toLowerCase();
+    for(const [suffix,p] of HOST_MAP){
+      if(host===suffix || host.endsWith("."+suffix)) return p;
+    }
+  }catch(e){/* 还没粘完整 */}
+  return null;
+}
+const $ = id => document.getElementById(id);
+let me = null;            // {email, plan}
+let pendingStreamerUrl = "";  // 快速开始时先填的链接，注册后自动添加
+
+/* ---------- toast ---------- */
+let toastTimer = null;
+function toast(msg, isErr){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!isErr);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 4200);
+}
+
+/* ---------- API ---------- */
+async function api(method, path, body){
+  const res = await fetch(path, {
+    method,
+    headers: body ? {"Content-Type":"application/json"} : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {};
+  try{ data = await res.json(); }catch(e){}
+  if(!res.ok) throw Object.assign(new Error(data.message || "出了点问题，请稍后再试"), {data, status:res.status});
+  return data;
+}
+
+/* ---------- 平台芯片 & 下拉 ---------- */
+$("platform-chips").innerHTML = Object.values(PLATFORMS)
+  .map(p=>`<span class="chip"><i style="background:${p.color}"></i>${p.name}<small>${p.delay}</small></span>`).join("");
+/* ---------- 自定义平台下拉 ---------- */
+const CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function initDropdown(id, options, initial, ariaLabel){
+  const root = $(id);
+  root.dataset.value = initial;
+  const labelOf = v => (options.find(o=>o.value===v) || options[0]);
+  function render(){
+    const cur = labelOf(root.dataset.value);
+    root.innerHTML = `
+      <button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${ariaLabel}">
+        <span class="dot" style="background:${cur.color}"></span>${cur.label}${CHEV}
+      </button>
+      <div class="dd-menu" role="listbox" hidden>
+        ${options.map(o=>`<button type="button" class="dd-item" role="option" data-value="${o.value}" aria-selected="${o.value===root.dataset.value}">
+          <span class="dot" style="background:${o.color}"></span>${o.label}<span class="check">✓</span>
+        </button>`).join("")}
+      </div>`;
+    const btn = root.querySelector(".dd-btn"), menu = root.querySelector(".dd-menu");
+    btn.addEventListener("click", ()=>{
+      const open = menu.hidden;
+      document.querySelectorAll(".dd.open .dd-menu").forEach(m=>{ m.hidden = true; });
+      document.querySelectorAll(".dd.open").forEach(d=>d.classList.remove("open"));
+      menu.hidden = !open;
+      root.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    menu.querySelectorAll(".dd-item").forEach(item=>{
+      item.addEventListener("click", ()=>{
+        root.dataset.value = item.dataset.value;
+        root.classList.remove("open");
+        render();
+        root.dispatchEvent(new Event("change"));
+      });
+    });
+  }
+  render();
+  return root;
+}
+document.addEventListener("click", e=>{
+  if(!e.target.closest(".dd")){
+    document.querySelectorAll(".dd.open").forEach(d=>{
+      d.classList.remove("open");
+      d.querySelector(".dd-menu").hidden = true;
+    });
+  }
+});
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape") document.querySelectorAll(".dd.open").forEach(d=>{
+    d.classList.remove("open"); d.querySelector(".dd-menu").hidden = true;
+  });
+});
+const ddValue = id => $(id).dataset.value;
+const ddFocus = id => $(id).querySelector(".dd-btn").focus();
+initDropdown("search-platform", [
+  {value:"all", label:"全部平台", color:"#14213D"},
+  ...["bilibili","huya","douyu"].map(k=>({value:k, label:PLATFORMS[k].name, color:PLATFORMS[k].color})),
+], "all", "选择搜索平台");
+initDropdown("add-platform", [
+  {value:"", label:"选平台", color:"#C4D0DF"},
+  ...Object.entries(PLATFORMS).map(([k,p])=>({value:k, label:p.name, color:p.color})),
+], "", "选择平台（用房间号时必填）");
+
+/* ---------- 链接识别提示 ---------- */
+function bindDetect(inputId, hintId, onUnknown){
+  const input = $(inputId), hint = $(hintId);
+  input.addEventListener("input", ()=>{
+    const url = input.value.trim();
+    if(!url){ hint.textContent=""; if(onUnknown) onUnknown(false); return; }
+    const p = detectPlatform(url);
+    if(p){
+      hint.innerHTML = `识别为 <b>${PLATFORMS[p].name}</b> 的直播间`;
+      if(onUnknown) onUnknown(false);
+    }else{
+      hint.textContent = "暂时无法识别该链接所属平台";
+      if(onUnknown) onUnknown(true);
+    }
+  });
+}
+/* 按房间号输入提示：链接自动识别（忽略平台选择），房间号必须选平台 */
+$("add-url").addEventListener("input", ()=>{
+  const v = $("add-url").value.trim(), hint = $("add-detect");
+  if(!v){ hint.textContent = "使用房间号需先选择平台；粘贴链接将自动识别平台。"; return; }
+  if(/^https?:\/\//.test(v)){
+    const p = detectPlatform(v);
+    hint.innerHTML = p
+      ? `识别为 <b>${PLATFORMS[p].name}</b> 的直播间，平台选择会被忽略`
+      : "这个链接认不出平台，请在左边选一下平台";
+  }else{
+    const sel = ddValue("add-platform");
+    hint.innerHTML = sel
+      ? `将按 <b>${PLATFORMS[sel].name}</b> 房间号 ${escapeHtml(v)} 添加`
+      : "这是房间号，请先在左边选平台";
+  }
+});
+$("add-platform").addEventListener("change", ()=>
+  $("add-url").dispatchEvent(new Event("input")));
+
+/* ---------- 房间号确认卡：输完自动查主播，确认后再添加 ---------- */
+let previewTimer = null, previewSeq = 0, previewInfo = null;
+function parseRoomInput(){
+  const v = $("add-url").value.trim();
+  if(!v) return null;
+  if(/^https?:\/\//.test(v)){
+    const platform = detectPlatform(v) || ddValue("add-platform");
+    if(!platform) return null;
+    let roomId = "";
+    try{ roomId = new URL(v).pathname.replace(/^\/+|\/+$/g,"").split("/").pop() || ""; }catch(e){}
+    roomId = decodeURIComponent(roomId).replace(/^@/,"");
+    return roomId ? {platform, roomId} : null;
+  }
+  const platform = ddValue("add-platform");
+  return platform ? {platform, roomId:v.replace(/^@/,"")} : null;
+}
+function renderPreview(html){ $("room-preview").innerHTML = html; }
+async function updatePreview(){
+  const seq = ++previewSeq;
+  previewInfo = null;
+  const parsed = parseRoomInput();
+  if(!parsed){ renderPreview(""); return; }
+  const p = PLATFORMS[parsed.platform];
+  renderPreview(`<div class="preview-note">正在查 ${p.name} 房间 ${escapeHtml(parsed.roomId)} 是谁…</div>`);
+  let data;
+  try{
+    data = await api("GET", "/api/lookup?platform=" + encodeURIComponent(parsed.platform) +
+      "&room_id=" + encodeURIComponent(parsed.roomId));
+  }catch(err){
+    if(seq === previewSeq) renderPreview("");
+    return;
+  }
+  if(seq !== previewSeq) return;  // 输入已变，丢弃旧结果
+  if(!data.found){
+    renderPreview(data.unsupported
+      ? `<div class="preview-note">${p.name} 暂时查不到主播资料，确认房间号 ${escapeHtml(parsed.roomId)} 没错就可以点「开始监控」。</div>`
+      : `<div class="preview-note">没查到 ${p.name} 房间 ${escapeHtml(parsed.roomId)}，检查一下号码对不对；确认无误也可以直接点「开始监控」。</div>`);
+    return;
+  }
+  previewInfo = data;
+  const meta = [data.title, data.category, fmtFollowers(data.followers)].filter(Boolean).join(" · ");
+  const avatar = data.avatar
+    ? `<img class="avatar" src="${escapeHtml(data.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=avatar-fallback>${escapeHtml((data.display_name||"?").slice(0,1))}</span>'">`
+    : `<span class="avatar-fallback">${escapeHtml((data.display_name||"?").slice(0,1))}</span>`;
+  renderPreview(`<div class="candidate">
+    ${avatar}
+    <div class="c-main">
+      <div class="c-name">${escapeHtml(data.display_name)}
+        <span class="pbadge"><i style="background:${p.color}"></i>${p.name}</span>
+        ${data.is_live ? `<span class="s-status on"><span class="live-dot on" aria-hidden="true"></span>直播中</span>` : ""}
+      </div>
+      ${meta ? `<div class="c-meta">${escapeHtml(meta)}</div>` : ""}
+    </div>
+    <button class="btn btn-live btn-small" type="button" id="btn-confirm-add">添加</button>
+  </div>`);
+  $("btn-confirm-add").addEventListener("click", ()=> $("add-form").requestSubmit());
+}
+$("add-url").addEventListener("input", ()=>{
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(updatePreview, 600);
+});
+$("btn-room-search").addEventListener("click", ()=>{
+  clearTimeout(previewTimer);
+  const v = $("add-url").value.trim();
+  if(!v){ toast("先输入房间号，或者添加直播间", true); $("add-url").focus(); return; }
+  if(!/^https?:\/\//.test(v) && !ddValue("add-platform")){
+    toast("使用房间号搜索前，请先选择平台", true); ddFocus("add-platform"); return;
+  }
+  updatePreview();
+});
+
+/* ---------- 视图切换 ---------- */
+function showLanding(){
+  $("btn-hero-cta").textContent = me ? "进入我的监控" : "免费开始监控";
+  $("qs-note").textContent = me
+    ? "您已登录，进入「我的监控」即可添加主播、查看开播状态。"
+    : "免费版可监控 3 位主播。注册仅需邮箱与密码，无需绑定任何直播平台账号。";
+  $("view-landing").hidden = false;
+  $("view-console").hidden = true;
+  $("landing-nav").hidden = false;
+  if(me){
+    $("top-actions").innerHTML = `
+      <span class="user-chip"><span class="email-text">${escapeHtml(me.email)}</span><span class="plan-tag">${me.plan==="free"?"免费版":"付费版"}</span></span>
+      <button class="btn btn-live" id="btn-my-console" type="button">我的监控</button>
+      <button class="btn btn-ghost" id="btn-logout" type="button">退出</button>`;
+    $("btn-my-console").addEventListener("click", showConsole);
+    $("btn-logout").addEventListener("click", async ()=>{
+      await api("POST","/api/logout").catch(()=>{});
+      me = null; showLanding(); toast("已退出登录");
+    });
+  }else{
+    $("top-actions").innerHTML = `
+      <button class="btn btn-ghost" id="btn-open-login" type="button">登录</button>
+      <button class="btn btn-live" id="btn-open-register" type="button">免费开始</button>`;
+    bindTopButtons();
+  }
+}
+function showConsole(){
+  $("view-landing").hidden = true;
+  $("view-console").hidden = false;
+  $("landing-nav").hidden = true;
+  $("top-actions").innerHTML = `
+    <span class="user-chip"><span class="email-text">${escapeHtml(me.email)}</span><span class="plan-tag">${me.plan==="free"?"免费版":"付费版"}</span></span>
+    <button class="btn btn-ghost" id="btn-logout" type="button">退出</button>`;
+  $("btn-logout").addEventListener("click", async ()=>{
+    await api("POST","/api/logout").catch(()=>{});
+    me = null; showLanding(); toast("已退出登录");
+  });
+  $("console-email").textContent = me.notify_email || me.email;
+  renderPushStatus();
+  loadStreamers();
+  if(me.need_notify_setup) openNotifyModal(true);
+}
+
+/* ---------- 接收邮箱：首次选择 + 随时更改 ---------- */
+function openNotifyModal(firstTime){
+  $("notify-title").textContent = firstTime ? "设置接收邮箱" : "更改接收邮箱";
+  $("notify-sub").textContent = firstTime
+    ? "主播开播时，我们发邮件提醒你。选一个你常看的邮箱，之后随时能改。"
+    : `现在的接收邮箱是 ${me.notify_email || me.email}，换一个或者改回注册邮箱都行。`;
+  $("notify-use-register").textContent = `使用注册邮箱（${me.email}）`;
+  $("notify-email").value = ""; $("notify-code").value = "";
+  $("notify-error").classList.remove("show");
+  $("notify-modal").classList.add("open");
+}
+function closeNotify(){ $("notify-modal").classList.remove("open"); }
+async function saveNotifyEmail(email, code){
+  const r = await api("POST", "/api/notify-email", {email, code:code || ""});
+  me.notify_email = r.notify_email;
+  me.need_notify_setup = r.need_notify_setup;
+  $("console-email").textContent = me.notify_email;
+  closeNotify();
+  toast(r.message);
+}
+function notifyError(err){
+  const box = $("notify-error");
+  box.textContent = err.message;
+  box.classList.add("show");
+}
+$("notify-close").addEventListener("click", closeNotify);
+$("notify-modal").addEventListener("click", e=>{ if(e.target === $("notify-modal")) closeNotify(); });
+$("notify-use-register").addEventListener("click", async e=>{
+  e.currentTarget.disabled = true;
+  try{ await saveNotifyEmail(me.email); }catch(err){ notifyError(err); }
+  finally{ e.currentTarget.disabled = false; }
+});
+$("notify-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const email = $("notify-email").value.trim();
+  if(!email){ notifyError(new Error("先输入接收邮箱，或者点上面用注册邮箱")); return; }
+  const code = $("notify-code").value.trim();
+  if(!/^\d{6}$/.test(code)){ notifyError(new Error("先点获取验证码，把邮箱里的 6 位数字填进来")); return; }
+  const btn = $("notify-submit"); btn.disabled = true;
+  try{ await saveNotifyEmail(email, code); }catch(err){ notifyError(err); }
+  finally{ btn.disabled = false; }
+});
+$("btn-change-notify").addEventListener("click", ()=>openNotifyModal(false));
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+
+/* 控制台开着时每 30 秒自动刷新监控状态，不用手动刷页面 */
+setInterval(()=>{
+  if(!$("view-console").hidden && !document.hidden) loadStreamers();
+}, 30000);
+/* ---------- 监控列表 ---------- */
+async function loadStreamers(){
+  try{
+    const data = await api("GET","/api/streamers");
+    renderStreamers(data);
+  }catch(e){ toast(e.message, true); }
+}
+function renderStreamers(data){
+  const list = $("streamer-list");
+  const items = data.streamers;
+  $("streamer-empty").hidden = items.length > 0;
+  $("console-quota").innerHTML = data.limit
+    ? `免费版名额用了 <b class="num">${items.length} / ${data.limit}</b>。`
+    : `已监控 <b class="num">${items.length}</b> 个主播。`;
+  list.innerHTML = items.map(s=>{
+    const p = PLATFORMS[s.platform] || {name:s.platform_name, color:"#5B6B82"};
+    const live = s.status === "live";
+    return `<div class="streamer-row" data-id="${s.id}">
+      <span class="pbadge"><i style="background:${p.color}"></i>${p.name}</span>
+      <div class="s-main">
+        <div class="s-name">${escapeHtml(s.display_name)}</div>
+        <div class="s-url"><a href="${escapeHtml(s.room_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.room_url)}</a></div>
+      </div>
+      <div class="s-status ${live?"on":""}"><span class="live-dot ${live?"on":""}" aria-hidden="true"></span>${["bilibili","huya","douyu","twitch"].includes(s.platform) ? (live?"直播中":"未开播") : "暂不支持自动提醒"}</div>
+      <div class="s-actions">
+        <label class="switch">
+          <input type="checkbox" data-act="toggle" ${s.notify_enabled?"checked":""} aria-label="开播提醒开关">
+          <span class="track"></span>开播提醒
+        </label>
+        <button class="btn btn-ghost btn-small" type="button" data-act="simulate" title="测试用：假装这位主播现在开播，给你发一次开播提醒">模拟开播（测试）</button>
+        <button class="btn btn-ghost btn-small btn-danger" type="button" data-act="delete">删除</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+$("streamer-list").addEventListener("click", async e=>{
+  const btn = e.target.closest("[data-act]");
+  if(!btn) return;
+  const row = e.target.closest(".streamer-row");
+  const id = row.dataset.id;
+  const act = btn.dataset.act;
+  try{
+    if(act === "delete"){
+      const r = await api("DELETE", `/api/streamers/${id}`);
+      toast(r.message); loadStreamers();
+    }else if(act === "simulate"){
+      btn.disabled = true;
+      const r = await api("POST", `/api/streamers/${id}/simulate-live`);
+      toast(r.message + (r.dev_mode ? "（开发模式：邮件写到了服务器 outbox 文件夹）" : ""));
+      loadStreamers();
+    }
+  }catch(err){ toast(err.message, true); }
+  finally{ if(btn) btn.disabled = false; }
+});
+$("streamer-list").addEventListener("change", async e=>{
+  const input = e.target.closest('[data-act="toggle"]');
+  if(!input) return;
+  const id = e.target.closest(".streamer-row").dataset.id;
+  try{
+    await api("PATCH", `/api/streamers/${id}`, {notify_enabled: input.checked});
+    toast(input.checked ? "已打开开播提醒" : "已关闭开播提醒，该主播开播时将不再发送任何提醒");
+  }catch(err){ toast(err.message, true); input.checked = !input.checked; }
+});
+
+/* ---------- 按名字搜索添加 ---------- */
+function setAddTab(which){
+  const search = which === "search";
+  $("tab-search").setAttribute("aria-selected", search);
+  $("tab-link").setAttribute("aria-selected", !search);
+  $("add-by-search").hidden = !search;
+  $("add-form").hidden = search;
+}
+$("tab-search").addEventListener("click", ()=>setAddTab("search"));
+$("tab-link").addEventListener("click", ()=>setAddTab("link"));
+
+function fmtFollowers(n){
+  if(n == null) return "";
+  if(n >= 10000) return (n/10000).toFixed(n >= 100000 ? 0 : 1) + "万关注";
+  return n + "关注";
+}
+let searchCandidates = [];
+$("search-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const q = $("search-q").value.trim();
+  if(!q){ toast("请输入主播名称", true); $("search-q").focus(); return; }
+  const btn = $("btn-search"), box = $("search-results");
+  const platform = ddValue("search-platform");
+  btn.disabled = true; btn.textContent = "搜索中…";
+  box.innerHTML = `<div class="search-hint">正在${platform==="all" ? " B站 / 虎牙 / 斗鱼 " : " " + PLATFORMS[platform].name + " "}里找「${escapeHtml(q)}」…</div>`;
+  try{
+    const data = await api("GET", "/api/search?q=" + encodeURIComponent(q) +
+      "&platform=" + encodeURIComponent(platform));
+    searchCandidates = data.results;
+    const failedNote = data.failed_platforms && data.failed_platforms.length
+      ? `<div class="search-hint">${data.failed_platforms.map(p=>(PLATFORMS[p]||{}).name||p).join("、")} 暂时搜不了（平台限流），可以稍后再试或用房间号添加。</div>` : "";
+    if(!data.results.length){
+      box.innerHTML = `<div class="empty"><b>未找到名为「${escapeHtml(q)}」的主播</b>请更换名称重试，或切换至「按房间号」添加。</div>` + failedNote;
+      return;
+    }
+    box.innerHTML = data.results.map((r,i)=>{
+      const p = PLATFORMS[r.platform] || {name:r.platform, color:"#5B6B82"};
+      const meta = [r.category, fmtFollowers(r.followers)].filter(Boolean).join(" · ");
+      const avatar = r.avatar
+        ? `<img class="avatar" src="${escapeHtml(r.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=avatar-fallback>${escapeHtml((r.display_name||"?").slice(0,1))}</span>'">`
+        : `<span class="avatar-fallback">${escapeHtml((r.display_name||"?").slice(0,1))}</span>`;
+      return `<div class="candidate">
+        ${avatar}
+        <div class="c-main">
+          <div class="c-name">${escapeHtml(r.display_name)}
+            <span class="pbadge"><i style="background:${p.color}"></i>${p.name}</span>
+            ${r.is_live ? `<span class="s-status on"><span class="live-dot on" aria-hidden="true"></span>直播中</span>` : ""}
+          </div>
+          ${meta ? `<div class="c-meta">${escapeHtml(meta)}</div>` : ""}
+        </div>
+        <button class="btn btn-live btn-small" type="button" data-add-candidate="${i}">添加</button>
+      </div>`;
+    }).join("") + failedNote;
+  }catch(err){
+    box.innerHTML = "";
+    toast(err.message, true);
+  }finally{ btn.disabled = false; btn.textContent = "搜索"; }
+});
+$("search-results").addEventListener("click", async e=>{
+  const btn = e.target.closest("[data-add-candidate]");
+  if(!btn) return;
+  const r = searchCandidates[Number(btn.dataset.addCandidate)];
+  if(!r) return;
+  btn.disabled = true;
+  try{
+    const resp = await api("POST","/api/streamers",
+      {room_url:r.room_url, display_name:r.display_name, platform:r.platform, title:r.title||""});
+    toast(resp.message);
+    btn.textContent = "已添加";
+    loadStreamers();
+  }catch(err){
+    toast(err.message, true);
+    btn.disabled = false;
+  }
+});
+
+/* ---------- 添加主播 ---------- */
+$("add-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const v = $("add-url").value.trim();
+  if(!v){ toast("先输入房间号，或者添加直播间", true); $("add-url").focus(); return; }
+  const isLink = /^https?:\/\//.test(v);
+  const platform = ddValue("add-platform");
+  if(!isLink && !platform){
+    toast("用房间号添加要先在左边选平台", true);
+    ddFocus("add-platform");
+    return;
+  }
+  const body = {room_url:v, platform};
+  if(previewInfo && previewInfo.display_name) body.display_name = previewInfo.display_name;
+  if(previewInfo && previewInfo.title) body.title = previewInfo.title;
+  const btn = $("btn-add"); btn.disabled = true;
+  try{
+    const r = await api("POST","/api/streamers", body);
+    toast(r.message);
+    $("add-url").value = "";
+    $("add-url").dispatchEvent(new Event("input"));
+    loadStreamers();
+  }catch(err){
+    toast(err.message, true);
+    if(err.data && err.data.need_platform) ddFocus("add-platform");
+  }finally{ btn.disabled = false; }
+});
+
+/* ---------- 推送渠道绑定 ---------- */
+function renderPushStatus(){
+  const scBound = !!(me && me.serverchan_bound), barkBound = !!(me && me.bark_bound);
+  $("sc-status").textContent = scBound ? "已绑定" : "未绑定";
+  $("sc-status").classList.toggle("ok", scBound);
+  $("bark-status").textContent = barkBound ? "已绑定" : "未绑定";
+  $("bark-status").classList.toggle("ok", barkBound);
+  $("sc-enabled").disabled = !scBound;
+  $("bark-enabled").disabled = !barkBound;
+  if(!scBound) $("sc-enabled").checked = false;
+  if(!barkBound) $("bark-enabled").checked = false;
+  const emailOn = !(me && me.email_enabled === false);
+  $("email-status").textContent = emailOn ? "已启用" : "已关闭";
+  $("email-status").classList.toggle("ok", emailOn);
+  $("email-enabled").checked = !(me && me.email_enabled === false);
+  $("sc-enabled").checked = scBound && !(me && me.serverchan_enabled === false);
+  $("bark-enabled").checked = barkBound && !(me && me.bark_enabled === false);
+  const whBound = !!(me && me.webhook_bound);
+  $("webhook-status").textContent = whBound ? "已绑定" : "未绑定";
+  $("webhook-status").classList.toggle("ok", whBound);
+  $("webhook-enabled").disabled = !whBound;
+  $("webhook-enabled").checked = whBound && !(me && me.webhook_enabled === false);
+}
+async function channelToggle(channel, input){
+  try{
+    const r = await api("POST","/api/channel-toggle",{channel, enabled:input.checked});
+    me.email_enabled = r.email_enabled;
+    me.serverchan_enabled = r.serverchan_enabled;
+    me.bark_enabled = r.bark_enabled;
+    me.webhook_enabled = r.webhook_enabled;
+    renderPushStatus(); toast(r.message);
+  }catch(err){ toast(err.message, true); input.checked = !input.checked; }
+}
+$("email-enabled").addEventListener("change", e=>channelToggle("email", e.target));
+$("sc-enabled").addEventListener("change", e=>channelToggle("serverchan", e.target));
+$("bark-enabled").addEventListener("change", e=>channelToggle("bark", e.target));
+$("webhook-enabled").addEventListener("change", e=>channelToggle("webhook", e.target));
+$("btn-webhook-bind").addEventListener("click", async e=>{
+  e.target.disabled = true;
+  try{ await pushBind("webhook", $("webhook-url").value.trim()); $("webhook-url").value=""; }
+  catch(err){ toast(err.message, true); } finally{ e.target.disabled = false; }
+});
+$("btn-webhook-unbind").addEventListener("click", async ()=>{ try{ await pushBind("webhook",""); }catch(err){ toast(err.message,true); } });
+$("btn-webhook-test").addEventListener("click", async e=>{
+  e.target.disabled = true;
+  try{ const r = await api("POST","/api/push-test",{channel:"webhook"}); toast(r.message); }
+  catch(err){ toast(err.message, true); } finally{ e.target.disabled = false; }
+});
+async function pushBind(channel, value){
+  const r = await api("POST","/api/push-bind",{channel, value});
+  me.serverchan_bound = r.serverchan_bound; me.bark_bound = r.bark_bound;
+  me.webhook_bound = r.webhook_bound;
+  renderPushStatus(); toast(r.message);
+}
+$("btn-sc-bind").addEventListener("click", async e=>{
+  e.target.disabled = true;
+  try{ await pushBind("serverchan", $("sc-key").value.trim()); $("sc-key").value=""; }
+  catch(err){ toast(err.message, true); } finally{ e.target.disabled = false; }
+});
+$("btn-bark-bind").addEventListener("click", async e=>{
+  e.target.disabled = true;
+  try{ await pushBind("bark", $("bark-key").value.trim()); $("bark-key").value=""; }
+  catch(err){ toast(err.message, true); } finally{ e.target.disabled = false; }
+});
+$("btn-sc-unbind").addEventListener("click", async ()=>{ try{ await pushBind("serverchan",""); }catch(err){ toast(err.message,true); } });
+$("btn-bark-unbind").addEventListener("click", async ()=>{ try{ await pushBind("bark",""); }catch(err){ toast(err.message,true); } });
+$("btn-sc-test").addEventListener("click", async e=>{
+  e.target.disabled = true;
+  try{ const r = await api("POST","/api/push-test",{channel:"serverchan"}); toast(r.message); }
+  catch(err){ toast(err.message, true); } finally{ e.target.disabled = false; }
+});
+$("btn-bark-test").addEventListener("click", async e=>{
+  e.target.disabled = true;
+  try{ const r = await api("POST","/api/push-test",{channel:"bark"}); toast(r.message); }
+  catch(err){ toast(err.message, true); } finally{ e.target.disabled = false; }
+});
+$("btn-test-email").addEventListener("click", async e=>{
+  const btn = e.currentTarget; btn.disabled = true;
+  try{
+    const r = await api("POST","/api/test-email");
+    toast(r.message + (r.dev_mode ? "（开发模式：邮件写到了服务器 outbox 文件夹）" : ""));
+  }catch(err){ toast(err.message, true); }
+  finally{ btn.disabled = false; }
+});
+
+/* ---------- 登录 / 注册 ---------- */
+let authMode = "login";
+function openAuth(mode, prefillEmail){
+  authMode = mode;
+  $("auth-title").textContent = mode==="login" ? "登录开播了" : "注册开播了";
+  $("auth-sub").textContent = mode==="login"
+    ? "登录后管理您的监控主播。"
+    : "仅需邮箱与密码，免费监控 3 位主播。";
+  $("auth-submit").textContent = mode==="login" ? "登录" : "注册并开始监控";
+  $("auth-password").autocomplete = mode==="login" ? "current-password" : "new-password";
+  $("auth-code-field").hidden = mode === "login";
+  $("auth-code").value = "";
+  $("auth-switch").innerHTML = mode==="login"
+    ? `尚未注册？<button type="button" id="auth-to-register">免费注册</button> · <button type="button" id="auth-forgot">忘记密码</button>`
+    : `已有账号？<button type="button" id="auth-to-login">直接登录</button>`;
+  $("auth-switch").querySelector("#auth-to-register,#auth-to-login")
+    .addEventListener("click", ()=>openAuth(mode==="login"?"register":"login", $("auth-email").value));
+  const forgot = $("auth-forgot");
+  if(forgot) forgot.addEventListener("click", ()=>{
+    closeAuth(); openPasswordModal($("auth-email").value.trim()); });
+  $("auth-error").classList.remove("show");
+  if(prefillEmail) $("auth-email").value = prefillEmail;
+  $("auth-modal").classList.add("open");
+  setTimeout(()=>$(prefillEmail ? "auth-password" : "auth-email").focus(), 30);
+}
+function closeAuth(){ $("auth-modal").classList.remove("open"); }
+
+/* ---------- 邮箱验证码 ---------- */
+async function sendCode(email, purpose, btn, onError){
+  if(!email){ onError(new Error("先填邮箱，再获取验证码")); return; }
+  btn.disabled = true;
+  try{
+    const r = await api("POST", "/api/send-code", {email, purpose});
+    toast(r.dev_code ? `开发模式验证码：${r.dev_code}（配好发信服务后会发到邮箱）` : r.message);
+    let left = 60;
+    btn.textContent = `${left} 秒后重发`;
+    const timer = setInterval(()=>{
+      left -= 1;
+      if(left <= 0){ clearInterval(timer); btn.disabled = false; btn.textContent = "获取验证码"; }
+      else btn.textContent = `${left} 秒后重发`;
+    }, 1000);
+  }catch(err){
+    btn.disabled = false;
+    onError(err);
+  }
+}
+function authError(err){
+  const box = $("auth-error");
+  box.textContent = err.message;
+  box.classList.add("show");
+}
+$("btn-auth-code").addEventListener("click", e=>
+  sendCode($("auth-email").value.trim(), "register", e.currentTarget, authError));
+$("btn-notify-code").addEventListener("click", e=>
+  sendCode($("notify-email").value.trim(), "notify", e.currentTarget, notifyError));
+$("auth-close").addEventListener("click", closeAuth);
+$("auth-modal").addEventListener("click", e=>{ if(e.target === $("auth-modal")) closeAuth(); });
+document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeAuth(); });
+
+
+/* ---------- 修改/重置密码 ---------- */
+function passwordError(err){
+  const box = $("password-error");
+  box.textContent = err.message;
+  box.classList.add("show");
+}
+function openPasswordModal(email){
+  const loggedIn = !!me;
+  $("password-title").textContent = loggedIn ? "修改密码" : "重置密码";
+  $("password-sub").textContent = loggedIn
+    ? `验证码会发到你的注册邮箱 ${me.email}。`
+    : "验证码会发到你的注册邮箱，验证后设置新密码。";
+  $("password-email-field").hidden = loggedIn;
+  $("password-email").value = loggedIn ? me.email : (email || "");
+  $("password-code").value = ""; $("password-new").value = "";
+  $("password-error").classList.remove("show");
+  $("password-modal").classList.add("open");
+}
+function closePassword(){ $("password-modal").classList.remove("open"); }
+
+$("btn-notify-off").addEventListener("click", async ()=>{
+  if(!confirm("关闭全部开播提醒？之后主播开播不会再发邮件，可以在每个主播旁重新打开。")) return;
+  try{
+    const r = await api("POST", "/api/notify-all", {enabled:false});
+    toast(r.message); loadStreamers();
+  }catch(err){ toast(err.message, true); }
+});
+$("btn-change-password").addEventListener("click", ()=>openPasswordModal());
+$("password-close").addEventListener("click", closePassword);
+$("password-modal").addEventListener("click", e=>{ if(e.target === $("password-modal")) closePassword(); });
+$("btn-password-code").addEventListener("click", e=>
+  sendCode($("password-email").value.trim(), "password", e.currentTarget, passwordError));
+$("password-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const btn = $("password-submit"); btn.disabled = true;
+  try{
+    const r = await api("POST", "/api/change-password", {
+      email: $("password-email").value.trim(),
+      code: $("password-code").value.trim(),
+      new_password: $("password-new").value});
+    closePassword();
+    toast(r.message);
+    if(!me) openAuth("login", $("password-email").value.trim());
+  }catch(err){ passwordError(err); }
+  finally{ btn.disabled = false; }
+});
+
+
+document.querySelectorAll("[data-pw-toggle]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const input = $(btn.dataset.pwToggle);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "隐藏" : "显示";
+    btn.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+    input.focus();
+  });
+});
+$("auth-form").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const email = $("auth-email").value.trim();
+  const password = $("auth-password").value;
+  const btn = $("auth-submit"); btn.disabled = true;
+  try{
+    const r = await api("POST", authMode==="login" ? "/api/login" : "/api/register",
+      {email, password, code:$("auth-code").value.trim()});
+    me = {email:r.email, plan:r.plan, notify_email:r.notify_email,
+          need_notify_setup:r.need_notify_setup,
+          serverchan_bound:r.serverchan_bound, bark_bound:r.bark_bound,
+          email_enabled:r.email_enabled, serverchan_enabled:r.serverchan_enabled,
+          bark_enabled:r.bark_enabled,
+          webhook_bound:r.webhook_bound, webhook_enabled:r.webhook_enabled};
+    closeAuth();
+    showConsole();
+    toast(r.message);
+    if(pendingStreamerUrl){
+      const url = pendingStreamerUrl; pendingStreamerUrl = "";
+      try{
+        const added = await api("POST","/api/streamers", {room_url:url});
+        toast(added.message); loadStreamers();
+      }catch(err){ toast(err.message, true); $("add-url").value = url; }
+    }
+  }catch(err){
+    const box = $("auth-error");
+    box.textContent = err.message;
+    box.classList.add("show");
+  }finally{ btn.disabled = false; }
+});
+
+/* ---------- 快速开始 & 顶栏按钮 ---------- */
+$("btn-hero-cta").addEventListener("click", ()=> me ? showConsole() : openAuth("register"));
+function bindTopButtons(){
+  const login = $("btn-open-login"), reg = $("btn-open-register");
+  if(login) login.addEventListener("click", ()=>openAuth("login"));
+  if(reg) reg.addEventListener("click", ()=>openAuth("register"));
+}
+document.querySelectorAll("[data-open-register]").forEach(b=>
+  b.addEventListener("click", ()=> me ? showConsole() : openAuth("register")));
+$("btn-pro-soon").addEventListener("click", ()=>toast("付费版还在筹备，先用免费版盯 3 个最常看的"));
+$("logo-home").addEventListener("click", e=>{
+  e.preventDefault();
+  showLanding();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+/* ---------- 启动：恢复登录态 ---------- */
+(async ()=>{
+  bindTopButtons();
+  try{
+    me = await api("GET","/api/me");
+    showConsole();
+  }catch(e){ /* 未登录，停在落地页 */ }
+})();
+</script>
+</body>
+</html>
