@@ -396,10 +396,13 @@ def notify_live(conn, user, streamer_row):
     """
     if not streamer_row["notify_enabled"]:
         return {"skipped": True, "detail": "该主播的通知开关已关闭，未发送提醒"}
+    sent_channels = []
     if _user_get(user, "email_enabled") == 0:
         result = {"skipped": True, "detail": "邮件渠道已关闭"}
     else:
         result = mailer.send_live_alert(notify_email_of(user), dict(streamer_row))
+        if not result.get("skipped"):
+            sent_channels.append("邮件")
     # 推送渠道（用户自备额度）：失败不影响邮件，记日志即可
     platform = streamer_row["platform"]
     pname = mailer.PLATFORM_NAMES.get(platform, platform)
@@ -413,12 +416,14 @@ def notify_live(conn, user, streamer_row):
     if skey and _user_get(user, "serverchan_enabled") != 0:
         try:
             push.send_serverchan(skey, title, body)
+            sent_channels.append("Server酱")
         except Exception as e:
             print(f"[push] Server酱失败 user {user['id']}: {e}")
     bkey = _user_get(user, "bark_key")
     if bkey and _user_get(user, "bark_enabled") != 0:
         try:
             push.send_bark(bkey, title, body, streamer_row["room_url"])
+            sent_channels.append("Bark")
         except Exception as e:
             print(f"[push] Bark失败 user {user['id']}: {e}")
     wurl = _user_get(user, "webhook_url")
@@ -430,8 +435,13 @@ def notify_live(conn, user, streamer_row):
                 "streamer": "" if platform in FOREIGN_PLATFORMS else streamer_row["display_name"],
                 "live_title": "" if platform in FOREIGN_PLATFORMS else (streamer_row["last_title"] or ""),
             })
+            sent_channels.append("Webhook")
         except Exception as e:
             print(f"[push] Webhook失败 user {user['id']}: {e}")
+    result = dict(result)
+    result["sent_channels"] = sent_channels
+    if sent_channels:
+        result.pop("skipped", None)
     return result
 
 
@@ -1212,19 +1222,22 @@ f.onsubmit=async e=>{e.preventDefault();
             conn.commit()
             row = conn.execute("SELECT * FROM streamers WHERE id = ?",
                                (streamer_id,)).fetchone()
-            err = mail_quota_error(conn, "simulate", user["id"], notify_email_of(user))
+            err = None
+            if _user_get(user, "email_enabled") != 0:
+                err = mail_quota_error(conn, "simulate", user["id"], notify_email_of(user))
             if err:
                 return self.send_json(429, {"message": err})
             try:
                 result = notify_live(conn, user, row)
-                if not result.get("skipped"):
+                if "邮件" in result.get("sent_channels", []):
                     record_mail(conn, "simulate", user["id"], notify_email_of(user))
             except Exception as e:
                 return self.send_json(502, {"message": f"邮件没发出去：{e}"})
-            if result.get("skipped"):
-                return self.send_json(200, {"message": result["detail"], **result})
+            channels = result.get("sent_channels", [])
+            if not channels:
+                return self.send_json(200, {"message": "没有启用的通知渠道，未发送提醒", **result})
             self.send_json(200, {
-                "message": f"已模拟「{row['display_name']}」开播，提醒邮件发到 {user['email']}",
+                "message": f"已模拟「{row['display_name']}」开播，已通过{'、'.join(channels)}发送提醒",
                 **result})
 
 
