@@ -102,15 +102,46 @@ def validate_webhook_url(value):
 
 
 def send_webhook(url, payload):
-    req = urllib.request.Request(
-        url, data=json.dumps(payload, ensure_ascii=False).encode(),
-        headers={"User-Agent": UA, "Content-Type": "application/json"})
-    class _NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *args, **kwargs):
-            return None  # 防重定向到内网地址绕 SSRF 校验
-    opener = urllib.request.build_opener(_NoRedirect)
-    with opener.open(req, timeout=8) as resp:
+    """校验后把连接钉在已校验的公网 IP 上，防 DNS rebinding 与重定向 SSRF。"""
+    import http.client
+    import ipaddress
+    import socket
+    import ssl
+    u = urllib.parse.urlparse(url)
+    host = u.hostname
+    port = u.port or (443 if u.scheme == "https" else 80)
+    infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    ip = None
+    for info in infos:
+        cand = ipaddress.ip_address(info[4][0])
+        if cand.is_private or cand.is_loopback or cand.is_link_local \
+                or cand.is_reserved or cand.is_multicast:
+            raise RuntimeError("Webhook 地址解析到内网，已拒绝")
+        ip = info[4][0]
+        break
+    if not ip:
+        raise RuntimeError("Webhook 地址无法解析")
+    path = u.path or "/"
+    if u.query:
+        path += "?" + u.query
+    body = json.dumps(payload, ensure_ascii=False).encode()
+    headers = {"Host": host, "User-Agent": UA,
+               "Content-Type": "application/json",
+               "Content-Length": str(len(body))}
+    if u.scheme == "https":
+        ctx = ssl.create_default_context()
+        raw = socket.create_connection((ip, port), timeout=8)
+        sock = ctx.wrap_socket(raw, server_hostname=host)
+        conn = http.client.HTTPSConnection(host, port, timeout=8)
+        conn.sock = sock
+    else:
+        conn = http.client.HTTPConnection(ip, port, timeout=8)
+    try:
+        conn.request("POST", path, body=body, headers=headers)
+        resp = conn.getresponse()
         resp.read(1024)
         if resp.status >= 400:
             raise RuntimeError(f"Webhook 返回 {resp.status}")
+    finally:
+        conn.close()
     return {"ok": True}

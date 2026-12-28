@@ -283,6 +283,8 @@ label.flabel{display:block; font-size:13px; font-weight:700; color:var(--slate);
 .btn-block{width:100%; padding:12px; font-size:16px}
 .link-btn{background:none; border:none; color:var(--live); font:inherit; font-weight:700; padding:0; cursor:pointer}
 .link-btn:hover{text-decoration:underline}
+.captcha-img{padding:0; overflow:hidden; line-height:0}
+.captcha-img svg{display:block}
 .code-row{display:flex; gap:10px}
 .pw-wrap{position:relative}
 .pw-wrap input{width:100%; padding-right:52px}
@@ -624,6 +626,13 @@ label.flabel{display:block; font-size:13px; font-weight:700; color:var(--slate);
           <button class="btn btn-ghost" type="button" id="btn-auth-code">获取验证码</button>
         </div>
       </div>
+      <div class="field" id="auth-captcha-field" hidden>
+        <label class="flabel" for="auth-captcha">图形验证码</label>
+        <div class="code-row">
+          <input type="text" id="auth-captcha" autocomplete="off" maxlength="4" placeholder="输入图中字符">
+          <button class="btn btn-ghost captcha-img" type="button" id="auth-captcha-img" title="点击刷新" aria-label="刷新图形验证码"></button>
+        </div>
+      </div>
       <button class="btn btn-live" type="submit" id="auth-submit">登录</button>
     </form>
     <p class="switch-mode" id="auth-switch"></p>
@@ -650,6 +659,13 @@ label.flabel{display:block; font-size:13px; font-weight:700; color:var(--slate);
           <input type="text" id="notify-code" inputmode="numeric" autocomplete="one-time-code"
                  maxlength="6" placeholder="6 位数字">
           <button class="btn btn-ghost" type="button" id="btn-notify-code">获取验证码</button>
+        </div>
+      </div>
+      <div class="field" id="notify-captcha-field">
+        <label class="flabel" for="notify-captcha">图形验证码</label>
+        <div class="code-row">
+          <input type="text" id="notify-captcha" autocomplete="off" maxlength="4" placeholder="输入图中字符">
+          <button class="btn btn-ghost captcha-img" type="button" id="notify-captcha-img" title="点击刷新" aria-label="刷新图形验证码"></button>
         </div>
       </div>
       <button class="btn btn-ghost btn-block" type="submit" id="notify-submit">用这个邮箱</button>
@@ -681,6 +697,13 @@ label.flabel{display:block; font-size:13px; font-weight:700; color:var(--slate);
       <div class="field">
         <label class="flabel" for="password-new">新密码（至少 8 位）</label>
         <div class="pw-wrap"><input type="password" id="password-new" autocomplete="new-password" required><button type="button" class="pw-toggle" data-pw-toggle="password-new" aria-label="显示密码">显示</button></div>
+      </div>
+      <div class="field" id="password-captcha-field">
+        <label class="flabel" for="password-captcha">图形验证码</label>
+        <div class="code-row">
+          <input type="text" id="password-captcha" autocomplete="off" maxlength="4" placeholder="输入图中字符">
+          <button class="btn btn-ghost captcha-img" type="button" id="password-captcha-img" title="点击刷新" aria-label="刷新图形验证码"></button>
+        </div>
       </div>
       <button class="btn btn-live" type="submit" id="password-submit">确认修改</button>
     </form>
@@ -962,6 +985,7 @@ function openNotifyModal(firstTime){
   $("notify-use-register").textContent = `使用注册邮箱（${me.email}）`;
   $("notify-email").value = ""; $("notify-code").value = "";
   $("notify-error").classList.remove("show");
+  loadCaptcha("notify");
   $("notify-modal").classList.add("open");
 }
 function closeNotify(){ $("notify-modal").classList.remove("open"); }
@@ -1292,6 +1316,8 @@ function openAuth(mode, prefillEmail){
   $("auth-submit").textContent = mode==="login" ? "登录" : "注册并开始监控";
   $("auth-password").autocomplete = mode==="login" ? "current-password" : "new-password";
   $("auth-code-field").hidden = mode === "login";
+  $("auth-captcha-field").hidden = mode === "login";
+  loadCaptcha("auth");
   $("auth-code").value = "";
   $("auth-switch").innerHTML = mode==="login"
     ? `尚未注册？<button type="button" id="auth-to-register">免费注册</button> · <button type="button" id="auth-forgot">忘记密码</button>`
@@ -1308,12 +1334,28 @@ function openAuth(mode, prefillEmail){
 }
 function closeAuth(){ $("auth-modal").classList.remove("open"); }
 
+/* ---------- 图形验证码 ---------- */
+const captchaIds = {};
+async function loadCaptcha(prefix){
+  try{
+    const r = await api("GET","/api/captcha");
+    captchaIds[prefix] = r.id;
+    $(prefix+"-captcha-img").innerHTML = r.svg;
+    $(prefix+"-captcha").value = "";
+  }catch(e){}
+}
+["auth","notify","password"].forEach(p=>{
+  $(p+"-captcha-img").addEventListener("click", ()=>loadCaptcha(p));
+});
+function captchaPayload(prefix){
+  return {captcha_id:captchaIds[prefix] || "", captcha:$(prefix+"-captcha").value.trim()};
+}
 /* ---------- 邮箱验证码 ---------- */
-async function sendCode(email, purpose, btn, onError){
+async function sendCode(email, purpose, btn, onError, prefix){
   if(!email){ onError(new Error("先填邮箱，再获取验证码")); return; }
   btn.disabled = true;
   try{
-    const r = await api("POST", "/api/send-code", {email, purpose});
+    const r = await api("POST", "/api/send-code", {email, purpose, ...captchaPayload(prefix)});
     toast(r.dev_code ? `开发模式验证码：${r.dev_code}（配好发信服务后会发到邮箱）` : r.message);
     let left = 60;
     btn.textContent = `${left} 秒后重发`;
@@ -1324,6 +1366,7 @@ async function sendCode(email, purpose, btn, onError){
     }, 1000);
   }catch(err){
     btn.disabled = false;
+    loadCaptcha(prefix);
     onError(err);
   }
 }
@@ -1333,9 +1376,9 @@ function authError(err){
   box.classList.add("show");
 }
 $("btn-auth-code").addEventListener("click", e=>
-  sendCode($("auth-email").value.trim(), "register", e.currentTarget, authError));
+  sendCode($("auth-email").value.trim(), "register", e.currentTarget, authError, "auth"));
 $("btn-notify-code").addEventListener("click", e=>
-  sendCode($("notify-email").value.trim(), "notify", e.currentTarget, notifyError));
+  sendCode($("notify-email").value.trim(), "notify", e.currentTarget, notifyError, "notify"));
 $("auth-close").addEventListener("click", closeAuth);
 $("auth-modal").addEventListener("click", e=>{ if(e.target === $("auth-modal")) closeAuth(); });
 document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeAuth(); });
@@ -1357,6 +1400,7 @@ function openPasswordModal(email){
   $("password-email").value = loggedIn ? me.email : (email || "");
   $("password-code").value = ""; $("password-new").value = "";
   $("password-error").classList.remove("show");
+  loadCaptcha("password");
   $("password-modal").classList.add("open");
 }
 function closePassword(){ $("password-modal").classList.remove("open"); }
@@ -1372,7 +1416,7 @@ $("btn-change-password").addEventListener("click", ()=>openPasswordModal());
 $("password-close").addEventListener("click", closePassword);
 $("password-modal").addEventListener("click", e=>{ if(e.target === $("password-modal")) closePassword(); });
 $("btn-password-code").addEventListener("click", e=>
-  sendCode($("password-email").value.trim(), "password", e.currentTarget, passwordError));
+  sendCode($("password-email").value.trim(), "password", e.currentTarget, passwordError, "password"));
 $("password-form").addEventListener("submit", async e=>{
   e.preventDefault();
   const btn = $("password-submit"); btn.disabled = true;
@@ -1406,7 +1450,7 @@ $("auth-form").addEventListener("submit", async e=>{
   const btn = $("auth-submit"); btn.disabled = true;
   try{
     const r = await api("POST", authMode==="login" ? "/api/login" : "/api/register",
-      {email, password, code:$("auth-code").value.trim()});
+      {email, password, code:$("auth-code").value.trim(), ...captchaPayload("auth")});
     me = {email:r.email, plan:r.plan, notify_email:r.notify_email,
           need_notify_setup:r.need_notify_setup,
           serverchan_bound:r.serverchan_bound, bark_bound:r.bark_bound,
@@ -1424,6 +1468,10 @@ $("auth-form").addEventListener("submit", async e=>{
       }catch(err){ toast(err.message, true); $("add-url").value = url; }
     }
   }catch(err){
+    if(err.data && err.data.need_captcha){
+      $("auth-captcha-field").hidden = false;
+      loadCaptcha("auth");
+    }
     const box = $("auth-error");
     box.textContent = err.message;
     box.classList.add("show");

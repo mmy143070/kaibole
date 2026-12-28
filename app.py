@@ -60,6 +60,44 @@ def rate_limited(ip, path):
             del _rate_hits[k]
     return False
 
+# 图形验证码：内存存储，一次性，5 分钟过期。发验证码/登录失败多次时要求。
+_captchas = {}
+_login_fails = {}  # email -> [timestamps]
+
+
+def make_captcha():
+    import random
+    import secrets as _secrets
+    chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    code = "".join(random.choice(chars) for _ in range(4))
+    cid = _secrets.token_urlsafe(12)
+    now = time.time()
+    for k in [k for k, v in _captchas.items() if now - v[1] > 300]:
+        del _captchas[k]
+    _captchas[cid] = (code, now)
+    texts = "".join(
+        f'<text x="{18 + i * 28}" y="{32 + random.randint(-4, 4)}" '
+        f'font-size="26" font-family="monospace" font-weight="bold" '
+        f'fill="#14213D" transform="rotate({random.randint(-18, 18)} {18 + i * 28} 28)">{c}</text>'
+        for i, c in enumerate(code))
+    lines = "".join(
+        f'<line x1="{random.randint(0, 130)}" y1="{random.randint(0, 44)}" '
+        f'x2="{random.randint(0, 130)}" y2="{random.randint(0, 44)}" '
+        f'stroke="#9FB2CF" stroke-width="1"/>' for _ in range(4))
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="130" height="44">'
+           f'<rect width="130" height="44" fill="#EEF2F7"/>{lines}{texts}</svg>')
+    return cid, svg
+
+
+def check_captcha(cid, answer):
+    if not isinstance(cid, str) or not isinstance(answer, str):
+        return False
+    item = _captchas.pop(cid, None)
+    if not item or time.time() - item[1] > 300:
+        return False
+    return answer.strip().upper() == item[0]
+
+
 # 链接域名 → 平台。前端有同一份映射做即时识别，后端再校验一遍。
 PLATFORM_HOSTS = [
     ("live.bilibili.com", "bilibili"),
@@ -592,6 +630,9 @@ f.onsubmit=async e=>{e.preventDefault();
             return
         if path.startswith("/setup/"):
             return self.handle_setup(path[len("/setup/"):])
+        if path == "/api/captcha":
+            cid, svg = make_captcha()
+            return self.send_json(200, {"id": cid, "svg": svg})
         if path == "/api/hero-status":
             return self.send_json(200, {"streamers": hero_status()})
         if path == "/api/me":
@@ -908,6 +949,9 @@ f.onsubmit=async e=>{e.preventDefault();
             return self.send_json(400, {"message": "请求不对，请刷新页面重试"})
         if not EMAIL_RE.match(email):
             return self.send_json(400, {"message": "邮箱格式不正确，请检查 @ 与域名"})
+        if not check_captcha(data.get("captcha_id"), data.get("captcha")):
+            return self.send_json(400, {"message": "图形验证码不正确，请重新输入",
+                                        "need_captcha": True})
         with db() as conn:
             if purpose == "notify":
                 user = self.require_user(conn)
@@ -1007,11 +1051,23 @@ f.onsubmit=async e=>{e.preventDefault();
     def handle_login(self, data):
         email = (data.get("email") if isinstance(data.get("email"), str) else "").strip().lower()
         password = data.get("password") or ""
+        now = time.time()
+        fails = [t for t in _login_fails.get(email, []) if now - t < 900]
+        _login_fails[email] = fails
+        if len(fails) >= 10:
+            return self.send_json(429, {"message": "登录失败次数过多，请 15 分钟后再试"})
+        if len(fails) >= 3 and not check_captcha(data.get("captcha_id"), data.get("captcha")):
+            return self.send_json(400, {"message": "请输入图形验证码",
+                                        "need_captcha": True})
         with db() as conn:
             user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
             # 不泄露账号是否存在：两种情况同一句提示
             if user is None or not verify_password(password, user["password_hash"]):
-                return self.send_json(401, {"message": "邮箱或密码不正确，请检查后重试"})
+                fails.append(now)
+                _login_fails[email] = fails
+                return self.send_json(401, {"message": "邮箱或密码不正确，请检查后重试",
+                                            "need_captcha": len(fails) >= 3})
+            _login_fails.pop(email, None)
             token = create_session(conn, user["id"])
             conn.commit()
         body = me_json(user)
