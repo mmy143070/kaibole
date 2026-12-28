@@ -512,7 +512,7 @@ var _hmt = _hmt || [];
 <main id="view-console" class="console" hidden>
   <div class="wrap">
     <h1>我的监控</h1>
-    <p class="sub">主播开播时，提醒邮件会发到 <b id="console-email"></b> <button class="link-btn" type="button" id="btn-change-notify">修改</button> · <button class="link-btn" type="button" id="btn-change-password">修改密码</button>。<span class="quota" id="console-quota"></span></p>
+    <p class="sub"><button class="link-btn" type="button" id="btn-change-password">修改密码</button><span class="quota" id="console-quota"></span></p>
 
     <div class="panel">
       <h2>添加主播</h2>
@@ -547,7 +547,6 @@ var _hmt = _hmt || [];
         </div>
       </form>
       <div style="margin-top:16px">
-        <button class="btn btn-ghost btn-small" type="button" id="btn-test-email">发送测试邮件</button>
         <button class="btn btn-ghost btn-small" type="button" id="btn-notify-off">一键关闭全部提醒</button>
       </div>
     </div>
@@ -563,7 +562,9 @@ var _hmt = _hmt || [];
       <p class="sub" style="margin-bottom:16px">除邮件外，还可绑定微信 / iOS 推送，开播时同步提醒。推荐使用Server酱，帮站主省点邮件额度。</p>
       <div class="push-row">
         <div class="push-info"><b>邮件</b><span id="email-status">已启用</span>
-          <small>提醒发到您的接收邮箱。</small></div>
+          <small>提醒发到 <b id="console-email"></b></small></div>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-change-notify">修改邮箱</button>
+        <button class="btn btn-ghost btn-small" type="button" id="btn-test-email">测试</button>
         <label class="switch"><input type="checkbox" id="email-enabled" checked aria-label="邮件提醒开关"><span class="track"></span>启用</label>
       </div>
       <div class="push-row">
