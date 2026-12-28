@@ -342,6 +342,10 @@ label.flabel{display:block; font-size:13px; font-weight:700; color:var(--slate);
   section.block{padding:42px 0}
   .user-chip .email-text{display:none}
 }
+.admin-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px}
+.admin-stat{background:var(--mist); border-radius:12px; padding:14px}
+.admin-stat b{display:block; font-size:24px; color:var(--ink)}
+.admin-stat span{font-size:13px; color:var(--slate)}
 .push-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:14px 0; border-top:1px solid var(--line)}
 .push-row:first-of-type{border-top:none}
 .push-info{flex:1 1 220px; display:flex; flex-direction:column; gap:2px}
@@ -548,6 +552,11 @@ var _hmt = _hmt || [];
       </div>
     </div>
 
+
+    <div class="panel" id="admin-panel" hidden>
+      <h2>管理员数据</h2>
+      <div class="admin-grid" id="admin-stats"></div>
+    </div>
 
     <div class="panel">
       <h2>推送渠道</h2>
@@ -968,7 +977,23 @@ function showLanding(){
     bindTopButtons();
   }
 }
+async function loadAdminStats(){
+  if(!me || !me.is_admin){ $("admin-panel").hidden = true; return; }
+  try{
+    const s = await api("GET","/api/admin-stats");
+    const items = [
+      [s.users_total,"总用户"],[s.users_today,"今日新增"],[s.users_daily_avg_7d,"日均新增(7天)"],
+      [s.streamers_total,"监控总数"],[s.rooms_unique,"去重房间"],
+      [s.mail_today,"今日邮件"],[s.mail_live_today,"今日开播邮件"],
+      [s.mail_daily_avg_7d,"日均邮件(7天)"],[s.mail_total,"邮件总发送"],[s.push_bound,"绑定推送用户"],
+    ];
+    $("admin-stats").innerHTML = items.map(([v,l])=>
+      `<div class="admin-stat"><b class="num">${v}</b><span>${l}</span></div>`).join("");
+    $("admin-panel").hidden = false;
+  }catch(e){ $("admin-panel").hidden = true; }
+}
 function showConsole(){
+  loadAdminStats();
   $("view-landing").hidden = true;
   $("view-console").hidden = false;
   $("landing-nav").hidden = true;
@@ -1468,7 +1493,7 @@ $("auth-form").addEventListener("submit", async e=>{
           serverchan_bound:r.serverchan_bound, bark_bound:r.bark_bound,
           email_enabled:r.email_enabled, serverchan_enabled:r.serverchan_enabled,
           bark_enabled:r.bark_enabled,
-          webhook_bound:r.webhook_bound, webhook_enabled:r.webhook_enabled};
+          webhook_bound:r.webhook_bound, webhook_enabled:r.webhook_enabled, is_admin:r.is_admin};
     closeAuth();
     showConsole();
     toast(r.message);

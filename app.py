@@ -326,6 +326,7 @@ def me_json(user):
         "bark_enabled": _user_get(user, "bark_enabled") != 0,
         "webhook_bound": bool(_user_get(user, "webhook_url")),
         "webhook_enabled": _user_get(user, "webhook_enabled") != 0,
+        "is_admin": _user_get(user, "email") == "admin@example.com",
     }
 
 
@@ -636,6 +637,32 @@ f.onsubmit=async e=>{e.preventDefault();
             return self.send_json(200, {"id": cid, "svg": svg})
         if path == "/api/hero-status":
             return self.send_json(200, {"streamers": hero_status()})
+        if path == "/api/admin-stats":
+            with db() as conn:
+                user = self.require_user(conn)
+                if not user:
+                    return
+                if user["email"] != "admin@example.com":
+                    return self.send_json(403, {"message": "无权限"})
+                now = int(time.time())
+                day = now - now % 86400
+                def one(sql, *args):
+                    return conn.execute(sql, args).fetchone()[0]
+                stats = {
+                    "users_total": one("SELECT COUNT(*) FROM users"),
+                    "users_today": one("SELECT COUNT(*) FROM users WHERE created_at >= ?", day),
+                    "users_7d": one("SELECT COUNT(*) FROM users WHERE created_at >= ?", now - 7*86400),
+                    "streamers_total": one("SELECT COUNT(*) FROM streamers"),
+                    "rooms_unique": one("SELECT COUNT(*) FROM (SELECT DISTINCT platform, room_id FROM streamers)"),
+                    "mail_today": one("SELECT COUNT(*) FROM mail_log WHERE sent_at >= ?", day),
+                    "mail_7d": one("SELECT COUNT(*) FROM mail_log WHERE sent_at >= ?", now - 7*86400),
+                    "mail_total": one("SELECT COUNT(*) FROM mail_log"),
+                    "mail_live_today": one("SELECT COUNT(*) FROM mail_log WHERE kind='live' AND sent_at >= ?", day),
+                    "push_bound": one("SELECT COUNT(*) FROM users WHERE serverchan_key IS NOT NULL OR bark_key IS NOT NULL OR webhook_url IS NOT NULL"),
+                }
+                stats["mail_daily_avg_7d"] = round(stats["mail_7d"] / 7, 1)
+                stats["users_daily_avg_7d"] = round(stats["users_7d"] / 7, 1)
+            return self.send_json(200, stats)
         if path == "/api/me":
             with db() as conn:
                 user = self.require_user(conn)
