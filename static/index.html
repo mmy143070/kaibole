@@ -512,7 +512,7 @@ var _hmt = _hmt || [];
 <main id="view-console" class="console" hidden>
   <div class="wrap">
     <h1>我的监控</h1>
-    <p class="sub"><button class="link-btn" type="button" id="btn-change-password">修改密码</button><span class="quota" id="console-quota"></span></p>
+    <p class="sub"><span class="quota" id="console-quota"></span></p>
 
     <div class="panel">
       <h2>添加主播</h2>
@@ -965,9 +965,11 @@ function showLanding(){
     $("top-actions").innerHTML = `
       <span class="user-chip"><span class="email-text">${escapeHtml(me.email)}</span><span class="plan-tag">${me.plan==="free"?"免费版":"付费版"}</span></span>
       <button class="btn btn-live" id="btn-my-console" type="button">我的监控</button>
+      <button class="btn btn-ghost" id="btn-change-password" type="button">修改密码</button>
       <button class="btn btn-ghost" id="btn-logout" type="button">退出</button>`;
     $("btn-my-console").addEventListener("click", showConsole);
-    $("btn-logout").addEventListener("click", async ()=>{
+    $("btn-change-password").addEventListener("click", ()=>openPasswordModal());
+        $("btn-logout").addEventListener("click", async ()=>{
       await api("POST","/api/logout").catch(()=>{});
       me = null; showLanding(); toast("已退出登录");
     });
@@ -1000,11 +1002,13 @@ function showConsole(){
   $("landing-nav").hidden = true;
   $("top-actions").innerHTML = `
     <span class="user-chip"><span class="email-text">${escapeHtml(me.email)}</span><span class="plan-tag">${me.plan==="free"?"免费版":"付费版"}</span></span>
-    <button class="btn btn-ghost" id="btn-logout" type="button">退出</button>`;
+    <button class="btn btn-ghost" id="btn-change-password" type="button">修改密码</button>
+      <button class="btn btn-ghost" id="btn-logout" type="button">退出</button>`;
   $("btn-logout").addEventListener("click", async ()=>{
     await api("POST","/api/logout").catch(()=>{});
     me = null; showLanding(); toast("已退出登录");
   });
+  $("btn-change-password").addEventListener("click", ()=>openPasswordModal());
   $("console-email").textContent = me.notify_email || me.email;
   renderPushStatus();
   loadStreamers();
@@ -1450,7 +1454,6 @@ $("btn-notify-off").addEventListener("click", async ()=>{
     toast(r.message); loadStreamers();
   }catch(err){ toast(err.message, true); }
 });
-$("btn-change-password").addEventListener("click", ()=>openPasswordModal());
 $("password-close").addEventListener("click", closePassword);
 $("password-modal").addEventListener("click", e=>{ if(e.target === $("password-modal")) closePassword(); });
 $("btn-password-code").addEventListener("click", e=>
