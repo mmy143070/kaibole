@@ -1072,7 +1072,7 @@ setInterval(()=>{
 async function loadHeroStatus(){
   try{
     const data = await api("GET","/api/hero-status");
-    const rows = data.streamers || [];
+    const rows = (data.streamers || []).slice().sort((a,b)=>(b.is_live?1:0)-(a.is_live?1:0));
     $("hero-rows").innerHTML = rows.map(s=>{
       const p = PLATFORMS[s.platform] || {name:s.platform, color:"#5B6B82"};
       return `<div class="sw-row">
@@ -1100,7 +1100,7 @@ async function loadStreamers(){
 }
 function renderStreamers(data){
   const list = $("streamer-list");
-  const items = data.streamers;
+  const items = data.streamers.slice().sort((a,b)=>(b.status==="live"?1:0)-(a.status==="live"?1:0));
   $("streamer-empty").hidden = items.length > 0;
   $("console-quota").innerHTML = data.limit
     ? `免费版名额用了 <b class="num">${items.length} / ${data.limit}</b>。`
