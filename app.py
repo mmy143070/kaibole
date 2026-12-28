@@ -36,7 +36,8 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # 公网部署基础限流：同 IP 对敏感接口每小时次数上限（内存计数，重启清零）
 RATE_LIMITS = {"/api/register": 10, "/api/login": 30,
                "/api/test-email": 10, "/api/search": 120,
-               "/api/send-code": 20}
+               "/api/send-code": 20, "/api/push-bind": 10,
+               "/api/push-test": 10, "/api/streamers": 60}
 _rate_hits = {}
 
 
@@ -54,6 +55,9 @@ def rate_limited(ip, path):
         return True
     hits.append(now)
     _rate_hits[key] = hits
+    if len(_rate_hits) > 10000:  # 防内存无限增长
+        for k in [k for k, v in _rate_hits.items() if not v or now - v[-1] >= 3600]:
+            del _rate_hits[k]
     return False
 
 # 链接域名 → 平台。前端有同一份映射做即时识别，后端再校验一遍。
@@ -398,6 +402,8 @@ HERO_STREAMERS = [
     ("炫神_", "bilibili", "14709735"),
 ]
 _hero_cache = {"at": 0, "data": None}
+import threading as _threading
+_hero_lock = _threading.Lock()
 
 
 def hero_status():
@@ -405,6 +411,15 @@ def hero_status():
     now = _time.time()
     if _hero_cache["data"] and now - _hero_cache["at"] < 60:
         return _hero_cache["data"]
+    if not _hero_lock.acquire(blocking=False):
+        return _hero_cache["data"] or []
+    try:
+        return _hero_status_locked(now)
+    finally:
+        _hero_lock.release()
+
+
+def _hero_status_locked(now):
     from concurrent.futures import ThreadPoolExecutor
     def one(item):
         name, platform, room_id = item
@@ -455,7 +470,9 @@ class Handler(BaseHTTPRequestHandler):
     def client_ip(self):
         # 应用只监听本机、前面是 Caddy，X-Forwarded-For 可信
         xff = self.headers.get("X-Forwarded-For") or ""
-        return xff.split(",")[0].strip() or self.client_address[0]
+        # Caddy 把真实 IP 追加在最后，取最后一个防伪造 XFF 绕限流
+        parts = [p.strip() for p in xff.split(",") if p.strip()]
+        return parts[-1] if parts else self.client_address[0]
 
     def read_json(self):
         try:

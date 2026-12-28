@@ -46,7 +46,11 @@ def send_serverchan(sendkey, title, body):
     req = urllib.request.Request(
         url,
         data=data, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=8) as resp:
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None  # 防重定向到内网地址绕 SSRF 校验
+    opener = urllib.request.build_opener(_NoRedirect)
+    with opener.open(req, timeout=8) as resp:
         result = json.loads(resp.read().decode("utf-8", "ignore"))
     if result.get("code") != 0:
         raise RuntimeError(result.get("message") or "Server酱推送失败")
@@ -61,7 +65,11 @@ def send_bark(key, title, body, url=""):
         f"https://api.day.app/{key}",
         data=json.dumps(payload).encode(),
         headers={"User-Agent": UA, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=8) as resp:
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None  # 防重定向到内网地址绕 SSRF 校验
+    opener = urllib.request.build_opener(_NoRedirect)
+    with opener.open(req, timeout=8) as resp:
         result = json.loads(resp.read().decode("utf-8", "ignore"))
     if result.get("code") != 200:
         raise RuntimeError(result.get("message") or "Bark 推送失败")
@@ -97,7 +105,11 @@ def send_webhook(url, payload):
     req = urllib.request.Request(
         url, data=json.dumps(payload, ensure_ascii=False).encode(),
         headers={"User-Agent": UA, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=8) as resp:
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None  # 防重定向到内网地址绕 SSRF 校验
+    opener = urllib.request.build_opener(_NoRedirect)
+    with opener.open(req, timeout=8) as resp:
         resp.read(1024)
         if resp.status >= 400:
             raise RuntimeError(f"Webhook 返回 {resp.status}")
