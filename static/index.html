@@ -985,7 +985,7 @@ async function loadAdminStats(){
       [s.users_total,"总用户"],[s.users_today,"今日新增"],[s.users_daily_avg_7d,"日均新增(7天)"],
       [s.streamers_total,"监控总数"],[s.rooms_unique,"去重房间"],
       [s.mail_today,"今日邮件"],[s.mail_live_today,"今日开播邮件"],
-      [s.mail_daily_avg_7d,"日均邮件(7天)"],[s.mail_total,"邮件总发送"],[s.push_bound,"绑定推送用户"],
+      [s.mail_daily_avg_7d,"日均邮件(7天)"],[s.mail_total,"邮件总发送"],[s.push_bound,"绑定推送用户"],[s.ses_today_remain+" / "+s.ses_daily_cap,"今日邮件剩余额度"],[s.ses_free_remain_est+" / "+s.ses_free_total,"免费邮件剩余额度(估)"],
     ];
     $("admin-stats").innerHTML = items.map(([v,l])=>
       `<div class="admin-stat"><b class="num">${v}</b><span>${l}</span></div>`).join("");

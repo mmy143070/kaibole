@@ -660,6 +660,10 @@ f.onsubmit=async e=>{e.preventDefault();
                     "mail_live_today": one("SELECT COUNT(*) FROM mail_log WHERE kind='live' AND sent_at >= ?", day),
                     "push_bound": one("SELECT COUNT(*) FROM users WHERE serverchan_key IS NOT NULL OR bark_key IS NOT NULL OR webhook_url IS NOT NULL"),
                 }
+                stats["ses_daily_cap"] = 500
+                stats["ses_today_remain"] = max(0, 500 - stats["mail_today"])
+                stats["ses_free_total"] = 1000
+                stats["ses_free_remain_est"] = max(0, 1000 - stats["mail_total"])
                 stats["mail_daily_avg_7d"] = round(stats["mail_7d"] / 7, 1)
                 stats["users_daily_avg_7d"] = round(stats["users_7d"] / 7, 1)
             return self.send_json(200, stats)
