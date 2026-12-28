@@ -540,7 +540,6 @@ var _hmt = _hmt || [];
               <button class="btn btn-live" type="button" id="btn-room-search">搜索</button>
             </div>
             <div class="detect-hint" id="add-detect" aria-live="polite">使用房间号需先选择平台；粘贴链接将自动识别平台。</div>
-            <div id="douyin-hint" hidden style="font-size:13px; margin-top:4px; color:#FF2E4D">抖音需要输入格式为 https://live.douyin.com/XXXXXX 的链接，目前只能从正在直播的网页端获取</div>
             <div id="room-preview" aria-live="polite"></div>
           </div>
         </div>
@@ -881,7 +880,6 @@ $("add-url").addEventListener("input", ()=>{
   }
 });
 $("add-platform").addEventListener("change", ()=>{
-  $("douyin-hint").hidden = ddValue("add-platform") !== "douyin";
   $("add-url").dispatchEvent(new Event("input"));
 });
 
